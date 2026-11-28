@@ -1,45 +1,32 @@
 # ============================================================
-# extract_items.py
-# Извлечение структурированных позиций из результата PaddleOCR
+# extract_items.py — Парсер чеков AFi
+# ============================================================
+# Версия 3.5 (ноябрь 2026).
+# Изменения относительно 3.4:
+#   - OCR_FIXES: добавлено "СНАК" → "СМАК" (М↔Н на мелком шрифте)
+#   - COMMON_BRANDS: добавлено "СМАК" (для будущих fuzzy-случаев)
 # ============================================================
 
+import difflib
 import json
 import re
-import difflib
 
 
-# ------------------------------------------------------------
-# Защищённые слова — fuzzy их не трогает никогда
-# (реальные бренды/слова, которые похожи на что-то в словаре)
-# ------------------------------------------------------------
+# ============================================================
+# Словари
+# ============================================================
 
 PROTECTED_WORDS = {
-    "ЧЕБУПИЦЦА",
-    "ПРОВАНСАЛЬ",
-    "ПЕППЕРОНИ",
-    "ЮБИЛЕЙНОЕ",
-    "ХАЙНЦ",
+    "ЧЕБУПИЦЦА", "ПРОВАНСАЛЬ", "ПЕППЕРОНИ", "ЮБИЛЕЙНОЕ", "ХАЙНЦ",
 }
-
-
-# ------------------------------------------------------------
-# Явные OCR-исправления (точное совпадение, до fuzzy)
-# Только то, где мы точно знаем, что OCR ошибся
-# ------------------------------------------------------------
 
 OCR_FIXES = {
-    "НОГУРТ":    "ЙОГУРТ",
-    "МОГУРТ":    "ЙОГУРТ",
-    "АХАР":      "САХАР",
-    "ХАХАР":     "САХАР",
-    "МЙОНЕЗ":    "МАЙОНЕЗ",
-    "ЧЕБУЛИЦЦА": "ЧЕБУПИЦЦА",   # OCR: П → Л
+    "НОГУРТ": "ЙОГУРТ", "МОГУРТ": "ЙОГУРТ",
+    "АХАР": "САХАР", "ХАХАР": "САХАР",
+    "МЙОНЕЗ": "МАЙОНЕЗ", "ЧЕБУЛИЦЦА": "ЧЕБУПИЦЦА",
+    "МТОГ": "ИТОГ", "НТОГ": "ИТОГ", "МTOГ": "ИТОГ",
+    "СНАК": "СМАК",  # v3.5: OCR путает М↔Н (СМАК БАТОН)
 }
-
-
-# ------------------------------------------------------------
-# Справочник частых товаров для fuzzy-исправлений
-# ------------------------------------------------------------
 
 COMMON_PRODUCTS = [
     "МОЛОКО", "ХЛЕБ", "БАТОН", "САХАР", "СОЛЬ", "МАЙОНЕЗ", "КЕТЧУП", "ЙОГУРТ",
@@ -51,13 +38,11 @@ COMMON_PRODUCTS = [
     "СОУС", "ГОРЧИЦА", "МЁД", "ВАРЕНЬЕ", "ДЖЕМ", "ПРЯНИКИ", "ТОРТ", "ПИРОЖНОЕ",
     "ЧЕБУРЕК", "ПИЦЦА", "САЛАТ", "СУП", "БОРЩ", "ВАРЕНИКИ", "БЛИНЫ",
     "СГУЩЕНКА", "СЛИВКИ", "ПРОСТОКВАША", "РЯЖЕНКА", "АЙРАН",
-    "МИНЕРАЛКА", "ЛИМОНАД", "КВАС", "ПИВО", "ВИНО",
+    "МИНЕРАЛКА", "ЛИМОНАД", "КВАС",
     "САЛФЕТКИ", "БУМАГА", "ПАКЕТ", "ПОРОШОК", "МЫЛО", "ШАМПУНЬ", "ПАСТА",
     "ГУБКА", "БАТАРЕЙКИ", "ЛАМПОЧКА", "КЛЕЙ", "СКОТЧ",
     "ПАШТЕТ", "ТУШЕНКА", "САРДЕЛЬКИ", "ШПРОТЫ", "КОНСЕРВЫ",
     "ВАФЛИ", "ЗЕФИР", "ХАЛВА", "БУЛОЧКА", "БАГЕТ", "ЛАВАШ", "ЛЕПЕШКА",
-    "КЕТЧУП", "ПЕППЕРОНИ", "ПРОВАНСАЛЬ", "ВЕНСКИЕ", "ПОДМОСКОВНЫЙ",
-    "ТОМАТНЫЙ", "ПИТЬЕВОЙ", "ПЕЧЕНАЯ", "ЧЕРНАЯ", "ПЕСОК", "КУРОЧКА", "ИТАЛЬ",
 ]
 
 COMMON_BRANDS = [
@@ -65,17 +50,25 @@ COMMON_BRANDS = [
     "ДОМИК", "ВКУСНОТЕЕВО", "ЧЕРКИЗОВО", "МИРАТОРГ", "МОНЕТКА",
     "МАГНИТ", "ПЯТЁРОЧКА", "ЛЕНТА", "ДИКСИ", "АШАН", "ПЕРЕКРЁСТОК",
     "ОКЕЙ", "ВЕРНЫЙ", "ЯРЧЕ",
+    "СМАК",  # v3.5
 ]
 
 FUZZY_DICT = list(set(COMMON_PRODUCTS + COMMON_BRANDS))
 
 
-# ------------------------------------------------------------
-# Регексы
-# ------------------------------------------------------------
+# ============================================================
+# Regex
+# ============================================================
+
+PRICE_PATTERN = re.compile(r'(\d+\.\d{1,2})(?![.,\d])')
 
 QTY_PATTERN = re.compile(
-    r'(\d+[.,]?\d*)\s*[О0]?[ШшSs][ТтT]\s*[XxХх]?\.?',
+    r'(\d+(?:[.,]\d+)?)\s*'
+    r'(?:'
+    r'[О0O]?[ШшSsWw][ТтTт]\.?'
+    r'|[WwVv][RrГгFf]\.?'
+    r'|КГ|KГ|KΓ|ГР|гр|KG|г|g'
+    r')',
     re.IGNORECASE
 )
 
@@ -84,22 +77,81 @@ VAT_PATTERN = re.compile(
     re.IGNORECASE
 )
 
-PRICE_PATTERN = re.compile(r'(\d+\.\d{2})')
+VAT_FALLBACK = re.compile(
+    r'\b[НH][АA][СCсc]\s*\d+\s*[%]?|\bНДС\s*\d+\s*[%]?',
+    re.IGNORECASE
+)
+
+PURE_VAT_LINE = re.compile(
+    r'^\s*(?:[НH][АA][СCсc]|[НH][Дд][СCcс])\s*\d+\s*[%]?\.?\s*$',
+    re.IGNORECASE
+)
+
+TICKET_LINE = re.compile(r'^\s*(\d+)\.\s+(.+)$')
+PHARMACY_NAME = re.compile(r'^\s*(\d+)\)\s*(.+)$')
+PHARMACY_PRICE = re.compile(r'(\d+[.,]?\d*)\s*[*]\s*(\d+\.\d{2})')
 
 
-# ------------------------------------------------------------
-# Нормализация OCR-путаниц
-# ------------------------------------------------------------
+# ============================================================
+# Списки
+# ============================================================
+
+PRODUCT_ZONE_HEADERS = [
+    "НАИМЕНОВАНИЕ", "НАИМ. ПР.", "НАИМ ПР",
+    "ЦЕНА СО СКИДКОЙ", "ЦЕНА ДО СКИДКИ", "ДО СКИДКИ",
+    "КОЛ-ВО", "КОЛИЧ.",
+]
+
+ZONE_END_MARKERS = [
+    "ИТОГ", "ИТОГО", "МТОГ", "НТОГ", "К ОПЛАТЕ",
+    "БЕЗНАЛ", "НАЛИЧ", "ПОЛУЧЕНО", "СДАЧА",
+    "СУММА(РУБ)", "СУММА РУБ", "CYMMA РУБ",
+    "КАССИР", "СНО:", "ФП:", "ФД:", "ФН:",
+]
+
+TOTAL_MARKERS = ["ИТОГ", "ИТОГО", "МТОГ", "НТОГ", "К ОПЛАТЕ"]
+
+TOTAL_EXCLUDE = [
+    "НДС", "HAC",
+    "СУММА(РУБ)", "СУММА РУБ", "CYMMA РУБ",
+    "БЕЗНАЛ", "НАЛИЧ", "ПОЛУЧЕНО", "СДАЧА",
+    "ОПЛАТА:", "ОПЛАТА ",
+    "БЕЗ СКИД", "6ЕЗ СКИД", "ДО СКИД",
+]
+
+SKIP_STARTS = (
+    "СКИДКА", "CКИДКА", "CKИДKA",
+    "БОНУС", "БАЛАНС",
+    "ВКЛЮЧАЯ",
+    "СУММ", "СУМН", "CYMM", "CУM", "СУМА",
+    "КОМИССИЯ",
+)
+
+SKIP_CONTAINS = ("БЕЗНАЛ", "НАЛИЧ", "ОПЛАТ", "СДАЧА", "ПОЛУЧЕНО")
+
+
+# ============================================================
+# Нормализация
+# ============================================================
+
+LATIN_TO_CYRILLIC = str.maketrans({
+    'A': 'А', 'B': 'В', 'C': 'С', 'E': 'Е', 'H': 'Н', 'K': 'К',
+    'M': 'М', 'O': 'О', 'P': 'Р', 'T': 'Т', 'X': 'Х', 'Y': 'У',
+})
+
+
+def normalize_header(text: str) -> str:
+    return text.upper().translate(LATIN_TO_CYRILLIC)
+
 
 def normalize_vat(text: str) -> str:
-    """HAC10% → НДС10%, НДC10% → НДС10%."""
-    text = re.sub(r'[НH][АA][СCсc](?=\d)', 'НДС', text)
+    text = re.sub(r'[НH][АA][СCсc]\s*(?=\d)', 'НДС ', text)
     text = re.sub(r'НД[СCcс5](?=\d)', 'НДС', text)
+    text = re.sub(r'\s+', ' ', text)
     return text
 
 
 def normalize_ocr(text: str) -> str:
-    """Общие OCR-путаницы в контексте цифр и НДС."""
     text = re.sub(r'(?<=\d)[ОOo](?=\d)', '0', text)
     text = re.sub(r'(?<=\d)[ОOo](?=\d*[ГгКкМмЛл])', '0', text)
     text = normalize_vat(text)
@@ -107,65 +159,31 @@ def normalize_ocr(text: str) -> str:
 
 
 def clean_edges(text: str) -> str:
-    """Срезает мусор по краям названия."""
     text = text.strip('*.,;: \t')
     text = re.sub(r'\s+[XxХх]$', '', text).strip()
     text = re.sub(r'\s+', ' ', text)
     return text
 
 
-# ------------------------------------------------------------
-# Адаптивный fuzzy + OCR_FIXES + PROTECTED_WORDS
-# ------------------------------------------------------------
+# ============================================================
+# Fuzzy
+# ============================================================
 
 def get_cutoff(word_len: int) -> float:
-    """
-    Адаптивный порог схожести в зависимости от длины слова.
-
-    Чем короче слово — тем ниже порог, потому что:
-      - 1 ошибка в 5-буквенном слове = 0.80 similarity
-      - 1 ошибка в 6-буквенном слове = 0.83 similarity
-      - 1 ошибка в 10-буквенном слове = 0.90 similarity
-
-    Если порог фиксированный 0.85, короткие слова с 1 ошибкой
-    не будут исправлены (ХАХАР → САХАР даёт 0.80).
-
-    Для слов <= 4 символов fuzzy отключён вовсе — слишком высок
-    риск ложных срабатываний.
-    """
-    if word_len <= 4:
-        return 1.0        # отключаем fuzzy для очень коротких
-    if word_len <= 7:
-        return 0.80       # 1 ошибка в 5-7-буквенном слове
-    return 0.85           # длинные слова — можно быть строже
+    if word_len <= 4: return 1.0
+    if word_len <= 7: return 0.80
+    return 0.85
 
 
 def fuzzy_fix_word(word: str) -> str:
-    """
-    Заменяет слово на ближайшее из словаря.
-
-    Уже корректные слова (которые есть в FUZZY_DICT) не трогаются —
-    защита от «исправления» правильных МАСЛО/МЯСО/ПАКЕТ.
-    """
-    if word in FUZZY_DICT:
-        return word  # слово уже корректное
-
+    if word in FUZZY_DICT: return word
     cutoff = get_cutoff(len(word))
-    if cutoff >= 1.0:
-        return word  # слишком короткое — не трогаем
-
+    if cutoff >= 1.0: return word
     matches = difflib.get_close_matches(word, FUZZY_DICT, n=1, cutoff=cutoff)
     return matches[0] if matches else word
 
 
 def fix_name(name: str) -> str:
-    """
-    Порядок обработки слова:
-      1. PROTECTED_WORDS — реальные бренды, не трогаем
-      2. OCR_FIXES       — известные ошибки, жёсткая замена
-      3. FUZZY_DICT      — уже корректное слово, пропускаем
-      4. fuzzy           — ищем ближайшее по адаптивному порогу
-    """
     words = name.split()
     fixed = []
     for w in words:
@@ -180,9 +198,9 @@ def fix_name(name: str) -> str:
     return " ".join(fixed)
 
 
-# ------------------------------------------------------------
-# Группировка блоков в строки по Y-координате
-# ------------------------------------------------------------
+# ============================================================
+# Группировка
+# ============================================================
 
 def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     clean = []
@@ -219,86 +237,382 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     return rows
 
 
-# ------------------------------------------------------------
-# Извлечение позиций
-# ------------------------------------------------------------
+# ============================================================
+# Определение типа
+# ============================================================
 
-def extract_items(input_json: str, output_json: str):
-    with open(input_json, 'r', encoding='utf-8') as f:
-        blocks = json.load(f)
+def detect_receipt_type(rows: list) -> str:
+    text = " ".join(" ".join(item['text'] for item in row) for row in rows)
+    upper = normalize_header(text)
 
-    rows = group_into_rows(blocks)
+    if "БЛАНК-ЗАКАЗ" in upper or "БЛАНК-3АКАЗ" in upper:
+        return "form"
+    if ("БИЛЕТ НА КОНЦЕРТ" in upper
+            or "БИЛЕТ НА АВТОБУС" in upper
+            or ("БИЛЕТ" in upper and "АГЕНТ" in upper)):
+        return "tickets"
+    if "АПТЕКА" in upper or "ТАБ." in upper or "ТАБЛЕТ" in upper:
+        return "pharmacy"
+    if any(x in upper for x in ["BURGER", "БУРГЕР", "МАКДОНАЛДС", "KFC"]):
+        return "fastfood"
+    if "ПЕРЕВОД" in upper or "СБП" in upper or "НОМЕР ОПЕРАЦИИ" in upper:
+        return "transfer"
+    if any(h in upper for h in PRODUCT_ZONE_HEADERS):
+        return "products"
+    if any(m in upper for m in TOTAL_MARKERS):
+        return "products"
+    return "unknown"
 
-    items = []
-    is_product_zone = False
 
-    for row in rows:
-        texts = [item['text'] for item in row]
-        row_str = " ".join(texts)
+# ============================================================
+# find_total
+# ============================================================
 
-        if "НАИМЕНОВАНИЕ" in row_str:
-            is_product_zone = True
+def _extract_prices_from_row(row_str: str, allow_integer: bool = False) -> list:
+    row_norm = normalize_ocr(row_str)
+    prices = [float(p) for p in PRICE_PATTERN.findall(row_norm)]
+    if not prices and allow_integer:
+        for m in re.finditer(r'(?<!\d)(\d{3,5})(?!\d)', row_norm):
+            val = float(m.group(1))
+            if val >= 100:
+                prices.append(val)
+                break
+    return prices
+
+
+def _is_clean_number_row(row_str: str) -> bool:
+    stripped = row_str.strip(' :*.,;=')
+    if not stripped or len(stripped) > 15:
+        return False
+    for c in stripped:
+        if not (c.isdigit() or c in ' .,'):
+            return False
+    return True
+
+
+def _row_has_marker(row_str: str, markers: list, exclude: list | None = None) -> bool:
+    upper = normalize_header(normalize_ocr(row_str))
+    if exclude and any(ex in upper for ex in exclude):
+        return False
+    return any(m in upper for m in markers)
+
+
+def find_total(rows: list) -> tuple:
+    best_total = None
+    best_row = None
+
+    for i, row in enumerate(rows):
+        row_str = " ".join(item['text'] for item in row)
+
+        if not _row_has_marker(row_str, TOTAL_MARKERS, exclude=TOTAL_EXCLUDE):
             continue
 
-        if "ИТОГ" in row_str or "ОПЛАТА" in row_str:
-            is_product_zone = False
-            continue
+        prices = _extract_prices_from_row(row_str, allow_integer=True)
 
-        if not is_product_zone:
-            continue
+        if not prices:
+            for offset in (-1, 1, -2, 2):
+                j = i + offset
+                if 0 <= j < len(rows):
+                    neighbor = " ".join(item['text'] for item in rows[j])
+                    if not _is_clean_number_row(neighbor):
+                        continue
+                    prices = _extract_prices_from_row(neighbor, allow_integer=True)
+                    if prices:
+                        break
 
-        row_norm = normalize_ocr(row_str)
-
-        prices = PRICE_PATTERN.findall(row_norm)
         if not prices:
             continue
 
-        qty_match = QTY_PATTERN.search(row_norm)
-        quantity = 1.0
-        if qty_match:
-            try:
-                quantity = float(qty_match.group(1).replace(',', '.'))
-            except ValueError:
-                pass
+        best_total = max(prices)
+        best_row = row_str
 
-        if len(prices) >= 2:
-            price = float(prices[-2])
-            total = float(prices[-1])
+    return best_total, best_row
+
+
+# ============================================================
+# Парсер строки товара
+# ============================================================
+
+def _should_skip_row(row_upper: str) -> bool:
+    if any(row_upper.startswith(s) for s in SKIP_STARTS):
+        return True
+    if any(s in row_upper for s in SKIP_CONTAINS):
+        return True
+    return False
+
+
+def _is_suspicious_latin_name(letters: str) -> bool:
+    if not letters or len(letters) > 3:
+        return False
+    return all(c.isascii() and c.isalpha() for c in letters)
+
+
+def parse_product_row(row_str: str, last_name: str | None = None) -> dict | None:
+    row_norm = normalize_ocr(row_str)
+    row_upper = normalize_header(row_norm)
+
+    if _should_skip_row(row_upper):
+        return None
+
+    prices = _extract_prices_from_row(row_str)
+    if not prices:
+        return None
+
+    qty_match = QTY_PATTERN.search(row_norm)
+    has_qty_marker = qty_match is not None
+    quantity = 1.0
+    if qty_match:
+        try:
+            quantity = float(qty_match.group(1).replace(',', '.'))
+        except ValueError:
+            pass
+
+    if len(prices) >= 2:
+        price = prices[-2]
+        total = prices[-1]
+    else:
+        price = prices[0]
+        total = price * quantity
+
+    name = row_norm
+    name = QTY_PATTERN.sub('', name)
+    name = VAT_PATTERN.sub('', name)
+    name = VAT_FALLBACK.sub('', name)
+    name = PRICE_PATTERN.sub('', name)
+    name = clean_edges(name)
+
+    letters_only = re.sub(r'[^А-Яа-яA-Za-z]', '', name)
+
+    if _is_suspicious_latin_name(letters_only):
+        if last_name:
+            name = last_name
+            letters_only = re.sub(r'[^А-Яа-яA-Za-z]', '', name)
         else:
-            price = float(prices[0])
-            total = price * quantity
+            name = "Товар"
+            letters_only = "Товар"
 
-        name = row_norm
-        name = QTY_PATTERN.sub('', name)
-        name = VAT_PATTERN.sub('', name)
-        name = PRICE_PATTERN.sub('', name)
-        name = clean_edges(name)
+    if len(letters_only) < 2 and not has_qty_marker:
+        return None
 
+    if len(letters_only) < 2 and last_name:
+        name = last_name
+        letters_only = re.sub(r'[^А-Яа-яA-Za-z]', '', name)
+
+    if len(letters_only) < 2:
+        name = "Товар"
+
+    if quantity == 1.0 and total > 0 and price > 0 and abs(total - price) > 0.01:
+        if total < price:
+            quantity = round(total / price, 3)
+
+    return {
+        "name": fix_name(name),
+        "name_raw": name,
+        "quantity": quantity,
+        "price": price,
+        "total": total,
+    }
+
+
+# ============================================================
+# parse_products
+# ============================================================
+
+def parse_products(rows: list) -> list:
+    items = []
+    in_zone = False
+    last_name: str | None = None
+
+    for row in rows:
+        row_str = " ".join(item['text'] for item in row)
+        upper = normalize_header(row_str)
+
+        if not in_zone:
+            if any(h in upper for h in PRODUCT_ZONE_HEADERS):
+                in_zone = True
+            continue
+
+        if any(m in upper for m in ZONE_END_MARKERS):
+            break
+
+        item = parse_product_row(row_str, last_name=last_name)
+        if item:
+            items.append(item)
+            last_name = None
+        else:
+            letters = re.sub(r'[^А-Яа-яA-Za-z]', '', row_str)
+            has_price = PRICE_PATTERN.search(row_str) is not None
+            is_pure_vat = PURE_VAT_LINE.match(row_str) is not None
+            if (len(letters) >= 3 and not has_price
+                    and not _should_skip_row(upper)
+                    and not is_pure_vat):
+                last_name = clean_edges(row_str)
+
+    return items
+
+
+# ============================================================
+# parse_tickets
+# ============================================================
+
+def parse_tickets(rows: list) -> list:
+    items = []
+    for row in rows:
+        row_str = " ".join(item['text'] for item in row)
+        row_norm = normalize_ocr(row_str)
+
+        m = TICKET_LINE.match(row_norm)
+        if not m:
+            continue
+
+        rest = m.group(2)
+        nums = re.findall(r'\d+\.\d+', rest)
+        if len(nums) < 2:
+            continue
+
+        try:
+            if len(nums) >= 3:
+                price = float(nums[-3])
+                quantity = float(nums[-2])
+                total = float(nums[-1])
+            else:
+                price = float(nums[-2])
+                quantity = 1.0
+                total = float(nums[-1])
+        except (ValueError, IndexError):
+            continue
+
+        name_match = re.match(r'^(.+?)\s+\d', rest)
+        if not name_match:
+            continue
+        name = clean_edges(name_match.group(1))
         if len(name) < 2:
             continue
 
-        name_fixed = fix_name(name)
-
         items.append({
-            "name": name_fixed,
+            "name": fix_name(name),
             "name_raw": name,
             "quantity": quantity,
             "price": price,
             "total": total,
         })
+    return items
 
+
+# ============================================================
+# parse_pharmacy
+# ============================================================
+
+def parse_pharmacy(rows: list) -> list:
+    items = []
+    pending_name: str | None = None
+
+    for row in rows:
+        row_str = " ".join(item['text'] for item in row)
+        row_norm = normalize_ocr(row_str)
+
+        m = PHARMACY_NAME.match(row_norm)
+        if m:
+            pending_name = clean_edges(m.group(2))
+            continue
+
+        if pending_name:
+            upper = normalize_header(row_str)
+            if "ЦЕНА" in upper or "=" in row_str:
+                pm = PHARMACY_PRICE.search(row_norm)
+                if pm:
+                    try:
+                        quantity = float(pm.group(1).replace(',', '.'))
+                        price = float(pm.group(2))
+                        total = price * quantity
+                    except ValueError:
+                        continue
+
+                    items.append({
+                        "name": fix_name(pending_name),
+                        "name_raw": pending_name,
+                        "quantity": quantity,
+                        "price": price,
+                        "total": total,
+                    })
+                    pending_name = None
+    return items
+
+
+# ============================================================
+# Агрегация и fallback
+# ============================================================
+
+def aggregate_duplicates(items: list) -> list:
+    if not items:
+        return []
+    agg = {}
+    order = []
+    for item in items:
+        key = (item['name'].strip().upper(), round(item['price'], 2))
+        if key in agg:
+            agg[key]['quantity'] += item['quantity']
+            agg[key]['total'] += item['total']
+        else:
+            agg[key] = dict(item)
+            order.append(key)
+    return [agg[k] for k in order]
+
+
+def make_fallback_item(total: float) -> list:
+    if not total or total <= 0:
+        return []
+    return [{
+        "name": "Чек",
+        "name_raw": "Чек",
+        "quantity": 1.0,
+        "price": float(total),
+        "total": float(total),
+    }]
+
+
+# ============================================================
+# Главная функция
+# ============================================================
+
+def parse_structured_items(rows: list) -> list:
+    receipt_type = detect_receipt_type(rows)
+
+    if receipt_type == "products":
+        items = parse_products(rows)
+    elif receipt_type == "tickets":
+        items = parse_tickets(rows)
+    elif receipt_type == "pharmacy":
+        items = parse_pharmacy(rows)
+    elif receipt_type in ("fastfood", "form"):
+        items = parse_products(rows)
+    else:
+        items = []
+
+    items = aggregate_duplicates(items)
+
+    if not items:
+        total, _ = find_total(rows)
+        if total:
+            items = make_fallback_item(total)
+
+    return items
+
+
+# ============================================================
+# CLI
+# ============================================================
+
+def extract_items(input_json: str, output_json: str):
+    with open(input_json, 'r', encoding='utf-8') as f:
+        blocks = json.load(f)
+    rows = group_into_rows(blocks)
+    items = parse_structured_items(rows)
     with open(output_json, 'w', encoding='utf-8') as f:
         json.dump(items, f, ensure_ascii=False, indent=2)
-
-    # Отчёт
-    print(f"✅ Извлечено товаров: {len(items)}")
-    print(f"💰 Сумма позиций: {sum(i['total'] for i in items):.2f} ₽")
-    print(f"💾 Результат: {output_json}\n")
-    for item in items:
-        marker = "  " if item['name'] == item['name_raw'] else "✏️"
-        print(f"{marker} {item['name']} | {item['quantity']} × {item['price']} = {item['total']} ₽")
-        if item['name'] != item['name_raw']:
-            print(f"     было: {item['name_raw']}")
+    print(f"Извлечено товаров: {len(items)}")
+    print(f"Сумма позиций: {sum(i['total'] for i in items):.2f} ₽")
+    print(f"Результат: {output_json}")
 
 
 if __name__ == "__main__":

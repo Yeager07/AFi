@@ -1,30 +1,31 @@
 # ============================================================
-# app.py — FastAPI-микросервис для OCR чеков
+# app.py — FastAPI-микросервис для OCR чеков AFi
+# ============================================================
+# Версия 2.1 (ноябрь 2026).
+# Изменение: параметр ?debug=1 возвращает строки (rows) в JSON.
 # ============================================================
 
 import io
 import os
 import tempfile
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI, File, UploadFile, HTTPException, Query
 from fastapi.responses import JSONResponse
 from PIL import Image, ImageOps
 
-# Указываем путь к кэшу моделей (обход бага с кириллицей в пути)
 os.environ["PADDLE_PDX_CACHE_HOME"] = r"C:\paddlex_cache"
 os.environ["PADDLE_OCR_BASE_DIR"] = r"C:\paddlex_cache\paddleocr"
 
 from paddleocr import PaddleOCR
 
 from extract_items import (
-    group_into_rows, normalize_ocr, clean_edges, fix_name,
-    QTY_PATTERN, VAT_PATTERN, PRICE_PATTERN
+    group_into_rows,
+    parse_structured_items,
+    find_total,
+    detect_receipt_type,
 )
 
 app = FastAPI(title="AFi OCR Service")
 
-# Максимальная длина длинной стороны. Если больше — уменьшаем.
-# 2500 — эмпирический размер, на котором PaddleOCR стабильно
-# находит мелкий текст чека и не «захлёбывается» от 4000px.
 MAX_SIDE = 2500
 
 print("Инициализация PaddleOCR...")
@@ -38,32 +39,31 @@ print("PaddleOCR готов к работе.")
 
 
 @app.post("/api/ocr")
-async def recognize_receipt(file: UploadFile = File(...)):
+async def recognize_receipt(
+    file: UploadFile = File(...),
+    debug: bool = Query(False, description="Вернуть строки OCR для отладки"),
+):
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(status_code=400, detail="Файл должен быть изображением")
 
     tmp_path = None
     try:
-        # 1. Читаем сырые байты
         contents = await file.read()
         print(f"[OCR] Получен файл: {file.filename}, размер: {len(contents)} байт")
 
         if len(contents) == 0:
             raise HTTPException(status_code=400, detail="Файл пустой")
 
-        # 2. Открываем через PIL и смотрим метаданные
         image = Image.open(io.BytesIO(contents))
         exif_orientation = image.getexif().get(274, None)
         print(f"[OCR] Размер: {image.size[0]}x{image.size[1]}, "
               f"режим: {image.mode}, EXIF orientation: {exif_orientation}")
 
-        # 3. Разворачиваем по EXIF (если тег есть)
         image = ImageOps.exif_transpose(image)
         if image.mode != "RGB":
             image = image.convert("RGB")
         print(f"[OCR] После exif_transpose: {image.size[0]}x{image.size[1]}")
 
-        # 4. Даунскейл, если разрешение слишком большое
         max_dim = max(image.size)
         if max_dim > MAX_SIDE:
             ratio = MAX_SIDE / max_dim
@@ -71,16 +71,13 @@ async def recognize_receipt(file: UploadFile = File(...)):
             image = image.resize(new_size, Image.LANCZOS)
             print(f"[OCR] После даунскейла: {image.size[0]}x{image.size[1]}")
 
-        # 5. Сохраняем в PNG БЕЗ потерь — никаких JPEG-артефактов
         with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp:
             image.save(tmp.name, format="PNG", optimize=False)
             tmp_path = tmp.name
         print(f"[OCR] Временный PNG: {os.path.getsize(tmp_path)} байт")
 
-        # 6. Распознавание
         result = ocr.predict(tmp_path)
 
-        # 7. Разбор
         blocks = []
         for res in result:
             texts = res['rec_texts']
@@ -94,66 +91,29 @@ async def recognize_receipt(file: UploadFile = File(...)):
                 })
         print(f"[OCR] Распознано блоков: {len(blocks)}")
 
-        # 8. Парсинг
         rows = group_into_rows(blocks)
-        print(f"[OCR] Сгруппировано строк: {len(rows)}")
+        receipt_type = detect_receipt_type(rows)
+        items = parse_structured_items(rows)
+        total, _ = find_total(rows)
 
-        items = []
-        is_product_zone = False
+        items_sum = round(sum(i["total"] for i in items), 2)
+        print(f"[OCR] Тип: {receipt_type}, строк: {len(rows)}, "
+              f"позиций: {len(items)}, сумма позиций: {items_sum}, "
+              f"ИТОГО чека: {total}")
 
-        for row in rows:
-            row_str = " ".join(item['text'] for item in row)
-
-            if "НАИМЕНОВАНИЕ" in row_str:
-                is_product_zone = True
-                continue
-            if "ИТОГ" in row_str or "ОПЛАТА" in row_str:
-                is_product_zone = False
-                continue
-            if not is_product_zone:
-                continue
-
-            row_norm = normalize_ocr(row_str)
-            prices = PRICE_PATTERN.findall(row_norm)
-            if not prices:
-                continue
-
-            qty_match = QTY_PATTERN.search(row_norm)
-            quantity = 1.0
-            if qty_match:
-                try:
-                    quantity = float(qty_match.group(1).replace(',', '.'))
-                except ValueError:
-                    pass
-
-            if len(prices) >= 2:
-                price = float(prices[-2])
-                total = float(prices[-1])
-            else:
-                price = float(prices[0])
-                total = price * quantity
-
-            name = row_norm
-            name = QTY_PATTERN.sub('', name)
-            name = VAT_PATTERN.sub('', name)
-            name = PRICE_PATTERN.sub('', name)
-            name = clean_edges(name)
-
-            if len(name) < 2:
-                continue
-
-            items.append({
-                "name": fix_name(name),
-                "quantity": quantity,
-                "price": price,
-                "total": total,
-            })
-
-        print(f"[OCR] Извлечено позиций: {len(items)}")
-        return JSONResponse(content={
+        response = {
             "items": items,
-            "total": round(sum(i['total'] for i in items), 2)
-        })
+            "total": items_sum,
+            "receipt_type": receipt_type,
+            "receipt_total": total,
+        }
+
+        if debug:
+            response["rows"] = [
+                " ".join(t['text'] for t in row) for row in rows
+            ]
+
+        return JSONResponse(content=response)
 
     except HTTPException:
         raise

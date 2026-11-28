@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_15.jpg",
+  "blocks_count": 98,
+  "rows_count": 40,
+  "receipt_type": "products",
+  "items_count": 13,
+  "items_sum": 1549.87,
+  "total_found": 1549.87,
+  "total_source_row": null,
+  "total_inferred": true,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 4.2,
+  "rows_sample": [
+    "000 \"ДИОНИС - 2\"",
+    "620078, Г. ЕКАТЕРИНБУРГ, yn. МАЛЫШЕВА, Д. 156, ПОМЕЦ. 1",
+    "КАССОВЫЙ ЧЕК П ПРИХОД",
+    "...",
+    "ЭЛ. АДР. OTПРАВИТЕЛЯ:ЕСHЕСКО1-OFD.RU",
+    "ОФД:АО \"ЗНЕРГЕТИЧЕСКИЕ СИСТЕМЫ И КОММУНИКАЦИ",
+    "И\" ΦП:3360905111 CП802-Ф"
+  ],
+  "store": "Monetka",
+  "slug": "034_Monetka_15"
+}

@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Chijik_1.jpg",
+  "blocks_count": 130,
+  "rows_count": 42,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 1361.28,
+  "total_found": 1361.28,
+  "total_source_row": "ИТОГ 1361.28",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 3.63,
+  "rows_sample": [
+    "ЧЕК/ПРИХОД",
+    "Д0 CКИДКИ Cкидка ИТОГО",
+    "1721",
+    "...",
+    "K/A: 323750 0069 RRN: 631999837212",
+    "Подпись клиента a He требуется",
+    "0DEC7E0908A3A3A3E4F7094B6607A059F0723083"
+  ],
+  "store": "Chijik",
+  "slug": "011_Chijik_1"
+}

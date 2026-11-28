@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Kb_1.jpg",
+  "blocks_count": 33,
+  "rows_count": 15,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 374.76,
+  "total_found": 374.76,
+  "total_source_row": "ИТОГ 374.76",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.35,
+  "rows_sample": [
+    "ОБщеСтВО С ОГРаНИЧЕННОй ОТВЕТСТВЕННОсТЬЮ \"АЛОГеЙ\" 620143, С",
+    "овская область гороя Екатеринбург г.0. Екатеринбург г. Ильича",
+    "ул. д. 27. помец. 1 Место расчетов магазин \"Красное & Белое\"",
+    "...",
+    "0.11.26 13:32",
+    "МMА HДC 10% 15.18",
+    "DA HAC 22% 37.4?"
+  ],
+  "store": "Kb",
+  "slug": "021_Kb_1"
+}

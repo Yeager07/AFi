@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_17.jpg",
+  "blocks_count": 40,
+  "rows_count": 22,
+  "receipt_type": "products",
+  "items_count": 3,
+  "items_sum": 374.97,
+  "total_found": 374.97,
+  "total_source_row": "МТОГ: .374.97",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 3.97,
+  "rows_sample": [
+    "000 \"ДИОНИС 2\"",
+    "620О78, СВЕРДЛОВСКАЯ ОБЛ., Г. ЕКАТЕРИНБУРГ, УЛ. МАЛЫШЕВА, Д.",
+    "156, ПОМЕЦ. 1",
+    "...",
+    "MECTO PAC4ETOB:MAГA3ИH \"MOHETKA\" CAЙT ФHC:WWW.NALOG.GOU.RU",
+    "КАССИР:ОПРОКИДНЕВА СВЕТЛАНА АРКАДЬЕВНА ФП:2656479534 СП802-Ф",
+    "3Л. АДР. ОТПРАЕИТЕЛЯ:ЕСHЕСК@1-ОFD.RU"
+  ],
+  "store": "Monetka",
+  "slug": "036_Monetka_17"
+}

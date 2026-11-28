@@ -1,0 +1,24 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\3XTraSUQA11PhFkyCu8Jxn7mBQ9qo9orrbOTrA9iVUQp_DPojerCEFXsVyyou7aQ5yCnNE0PZuYE1byi5J5UIrGh.jpg",
+  "blocks_count": 126,
+  "rows_count": 43,
+  "items_count": 12,
+  "items_sum": 1995.34,
+  "total_found": 1995.34,
+  "total_source_row": "ИТОГ:. .1995.34",
+  "has_product_zone": true,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 2.91,
+  "rows_sample": [
+    "00 \"ДИОНИС - 2\"",
+    "620078, Г. ЕКАТЕРИНБУРГ УП. МАЛИШЕБА. Д. 156, ПОМЕЦ. 1",
+    "4EK: 101.98.133 КАССОВЫЙ ЧЕК ПРИХОД",
+    "...",
+    "3П. АДР. ОТПРАВИТЕЛЯ:ЕСНЕСКО1-ОFD.RU",
+    "ОФД:АО \"ЭНЕРГЕТИЧЕСКИЕ СИСТЕМЫ И КОММУНИКАЦИ",
+    "И\" ΦП:0907972164 CП802-0"
+  ],
+  "store": "3XTraSUQA11PhFkyCu8Jxn7mBQ9qo9orrbOTrA9iVUQp",
+  "slug": "002_3XTraSUQA11PhFkyCu8Jxn7mBQ9qo9orrbOTrA9iVUQp_DPojerCEFXsVyyou7aQ5yCnNE0PZuYE1byi5J5UIrGh"
+}

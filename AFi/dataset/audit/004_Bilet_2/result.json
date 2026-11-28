@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Bilet_2.jpg",
+  "blocks_count": 56,
+  "rows_count": 43,
+  "receipt_type": "tickets",
+  "items_count": 1,
+  "items_sum": 735.0,
+  "total_found": 735.0,
+  "total_source_row": "НТОГ",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 3.5,
+  "rows_sample": [
+    "БИЛЕТ НА АВТОБУС",
+    "ВЕД0МОСТЬ1641289",
+    "0 007657612501",
+    "...",
+    "735.00",
+    "CYMMA A BE3 HAC A:93205 ΦP:2772444570",
+    "CHO:OCH"
+  ],
+  "store": "Bilet",
+  "slug": "004_Bilet_2"
+}

@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Chijik_2.jpg",
+  "blocks_count": 180,
+  "rows_count": 66,
+  "receipt_type": "products",
+  "items_count": 21,
+  "items_sum": 8988.04,
+  "total_found": 2151.04,
+  "total_source_row": "ИТОГ 2151.04",
+  "total_inferred": false,
+  "sum_matches": false,
+  "error": null,
+  "elapsed_sec": 3.48,
+  "rows_sample": [
+    "КАССОВЫЙ ЧЕК/ПРИХОД",
+    "цена до скидки скидка КОЛ-BО ИТОГО",
+    "2127 СВЕТ. СЫР ГОЛЛАНДСКИЙ 45% 1КГ",
+    "...",
+    "K/A: 594839 4EK 0148 RRN: 631181031709",
+    "Проверено на устройстве клиента",
+    "BCB678103493187AF19E841FBF503B00C3925178"
+  ],
+  "store": "Chijik",
+  "slug": "012_Chijik_2"
+}

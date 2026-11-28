@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Pyaterochka_1.jpg",
+  "blocks_count": 40,
+  "rows_count": 19,
+  "receipt_type": "products",
+  "items_count": 2,
+  "items_sum": 439.98,
+  "total_found": 439.98,
+  "total_source_row": "ИТОГ:",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.0,
+  "rows_sample": [
+    "Пятёрочка",
+    "Цена до скидки Cкидка",
+    "СНАК БАТОН МОЛ.КЛАССИКА 35ОГ",
+    "...",
+    "COO \"AГPOTOP MH7825706086",
+    "620066. Сверловская ОбласТь. Город Екатеринбург Г.0.. Екате",
+    "Ринбург г. Студенческая ул, Строение 1в"
+  ],
+  "store": "Pyaterochka",
+  "slug": "049_Pyaterochka_1"
+}

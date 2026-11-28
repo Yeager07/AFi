@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Burgerking_4.jpg",
+  "blocks_count": 87,
+  "rows_count": 38,
+  "receipt_type": "fastfood",
+  "items_count": 1,
+  "items_sum": 1501.95,
+  "total_found": 1501.95,
+  "total_source_row": "итого 1501.95₽",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 2.63,
+  "rows_sample": [
+    "ОБЩЕСТВО С ОГРАНИЧЕННОЙ",
+    "ОТВЕТСТВЕННОСТЬЮ «БУРГЕР РУС»",
+    "BurgerKing N 1230",
+    "...",
+    "Время: 15.11.2026 12:31",
+    "Сайт ФНС: nalog.gov.ru",
+    "Проверить кассовый чек"
+  ],
+  "store": "Burgerking",
+  "slug": "010_Burgerking_4"
+}

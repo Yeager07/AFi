@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetla_18.jpg",
+  "blocks_count": 124,
+  "rows_count": 41,
+  "receipt_type": "transfer",
+  "items_count": 1,
+  "items_sum": 1969.76,
+  "total_found": 1969.76,
+  "total_source_row": "ИТОГ: 1969.76",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 5.71,
+  "rows_sample": [
+    "19:42 363",
+    "AFi",
+    "Фото чека",
+    "...",
+    "? Прочее 500",
+    "15.10.2026 · Перевод Аришке",
+    "1 позиция· фото чека"
+  ],
+  "store": "Monetla",
+  "slug": "045_Monetla_18"
+}

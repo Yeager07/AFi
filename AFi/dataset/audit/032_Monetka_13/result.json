@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_13.jpg",
+  "blocks_count": 30,
+  "rows_count": 23,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 1.0,
+  "total_found": 89.99,
+  "total_source_row": "ИТОГ:...",
+  "total_inferred": false,
+  "sum_matches": false,
+  "error": null,
+  "elapsed_sec": 3.96,
+  "rows_sample": [
+    "000 \"ЭЛЕМЕНТ-ТРЕЙД\"",
+    "62007, Г.ЕКАТЕРИНБУРГ, УП.МАЛЫШЕВА, Д.140",
+    "КАССОВЫЙ ЧЕК ПРИХОД",
+    "...",
+    "13.11.26 14:06 CAT ΦHC:WWW.NALOG.RU",
+    "ЭЛ. АДР. ОТПРАВИТЕЛЯ:ЕСНЕСК@1-ОFD.RU",
+    "ФП:0689331478 CП802-Ф"
+  ],
+  "store": "Monetka",
+  "slug": "032_Monetka_13"
+}

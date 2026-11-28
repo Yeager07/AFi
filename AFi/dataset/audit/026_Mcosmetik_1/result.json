@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Mcosmetik_1.jpg",
+  "blocks_count": 145,
+  "rows_count": 42,
+  "receipt_type": "products",
+  "items_count": 5,
+  "items_sum": 869.95,
+  "total_found": 869.95,
+  "total_source_row": "ИТОГ 869.95",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.26,
+  "rows_sample": [
+    "МКОСМЕТИК",
+    "МАГНИТИКОВ 3A ПОКУПКУ 1.0 BCEГO МАГНИТИКОВ",
+    "6.0",
+    "...",
+    "A63221142341660G0G10000011890701",
+    "CYMMA PY6 .: 869.95",
+    "KOМИССИЯ. PY6.: 0.00"
+  ],
+  "store": "Mcosmetik",
+  "slug": "026_Mcosmetik_1"
+}

@@ -1,0 +1,24 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Bilet1.jpg",
+  "blocks_count": 136,
+  "rows_count": 57,
+  "items_count": 0,
+  "items_sum": 0,
+  "total_found": 10560.0,
+  "total_source_row": "Итого 10560.00",
+  "has_product_zone": false,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 5.52,
+  "rows_sample": [
+    "15:52 tik tonik sq 96",
+    "4ek",
+    "ОБЩЕСТВО С ОГРАНИЧЕННОЙ ОТВЕТСТВЕННОСТЬЮ \"ЯНДЕКС МУЗЫКА\"",
+    "...",
+    ":",
+    "ЭЛ. АДР. ОТПРАВИТЕЛЯ:",
+    "tickets@support.yandex.ru"
+  ],
+  "store": "unknown",
+  "slug": "003_Bilet1"
+}

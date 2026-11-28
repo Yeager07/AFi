@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_5.jpg",
+  "blocks_count": 78,
+  "rows_count": 30,
+  "receipt_type": "products",
+  "items_count": 6,
+  "items_sum": 589.04,
+  "total_found": 589.04,
+  "total_source_row": null,
+  "total_inferred": true,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 4.16,
+  "rows_sample": [
+    "000 \"ДИОНИС - 2\"",
+    "КАССОВИИ ЧЕК ПРИХОД",
+    "4EK: 102.110.65",
+    "...",
+    "ЭЛ. АДР. OTПРАВИТЕЛЯ:ЕСНЕСК@1-ОFD.RU",
+    "ОФД:АО \"ЗНЕРГЕТИЧЕСКИЕ СИСТЕМЫ И КОМУНИКАЦИ",
+    "и\"ФД:17570 ФП:1984477203 СП802-"
+  ],
+  "store": "Monetka",
+  "slug": "040_Monetka_5"
+}

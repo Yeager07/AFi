@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_4.jpg",
+  "blocks_count": 59,
+  "rows_count": 33,
+  "receipt_type": "products",
+  "items_count": 3,
+  "items_sum": 309.97,
+  "total_found": 309.97,
+  "total_source_row": "ИТОГ: .309.97",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 5.55,
+  "rows_sample": [
+    "19:42 363",
+    "AFi",
+    "Фото чека",
+    "...",
+    "ОФД:АО \"ЭНЕРГЕТИЧЕСКИЕ СИСТЕМЫ И КОММУНИКАЦИ",
+    "И\"ФP:3337813178 CП802-0",
+    "Показать ещё"
+  ],
+  "store": "Monetka",
+  "slug": "039_Monetka_4"
+}

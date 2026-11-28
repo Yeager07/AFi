@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Chijik_3.jpg",
+  "blocks_count": 125,
+  "rows_count": 52,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 2581.8,
+  "total_found": 2581.8,
+  "total_source_row": "ИТОГ 2581.80",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 3.28,
+  "rows_sample": [
+    "КАССОВЫЙ ЧЕК/ПРИХОД",
+    "цена до скидки Скидка ueHa",
+    "ИТОГО",
+    "...",
+    "632685484367",
+    "Проверено на устройстве клиента",
+    "16ED3021801E76800F436051CA6E0F31F330031F"
+  ],
+  "store": "Chijik",
+  "slug": "013_Chijik_3"
+}

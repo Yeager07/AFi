@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Energy_1.jpg",
+  "blocks_count": 39,
+  "rows_count": 23,
+  "receipt_type": "unknown",
+  "items_count": 0,
+  "items_sum": 0,
+  "total_found": null,
+  "total_source_row": null,
+  "total_inferred": false,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 4.51,
+  "rows_sample": [
+    "BT6",
+    "ИндивидуалЬный преДпрининатель БАФОЕВА ТАТЬЯНА",
+    "Veypshap",
+    "...",
+    "ДАТА (ПЕРМИНАЛ 15/11/26 16:58:05",
+    "ПРОВЕРНО НА УСТРОЙСТВЕ КЛИЕНТА",
+    "(Подпись кассира)"
+  ],
+  "store": "Energy",
+  "slug": "014_Energy_1"
+}

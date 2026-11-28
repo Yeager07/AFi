@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Money_1.jpg",
+  "blocks_count": 49,
+  "rows_count": 28,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 100.0,
+  "total_found": 100.0,
+  "total_source_row": "ИТОГ 100",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.04,
+  "rows_sample": [
+    "КAССОВЫЙ ЧЕК",
+    "Продажа №13736 Смена №117",
+    "Входной билет",
+    "...",
+    "ОНЛАЙН-КАССА ЭВОТОР",
+    "ДHЯ",
+    "ХОРОШЕГО"
+  ],
+  "store": "Money",
+  "slug": "046_Money_1"
+}

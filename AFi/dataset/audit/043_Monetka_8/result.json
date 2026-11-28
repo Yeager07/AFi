@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_8.jpg",
+  "blocks_count": 80,
+  "rows_count": 36,
+  "receipt_type": "products",
+  "items_count": 6,
+  "items_sum": 944.93,
+  "total_found": 944.93,
+  "total_source_row": "ИТОГ: ..944.93",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.26,
+  "rows_sample": [
+    "000 \"ДИОНИС - 2\"",
+    "620078, Г. ЕКАТЕРИНБУРГ. УЛ. МАЛЫШЕВА. Д. 156, ПОМЕЦ. 1",
+    "КAССОВЫЙ ЧЕК ПРИХОД",
+    "...",
+    "ЭЛ. АДР. OТПРАВИТЕЛЯ:ЕСНЕСК@1-ОFD.RU",
+    "\"ЭНЕРГЕТИЧЕСКИЕ СИСТЕМЫ И КОММУНИКАЦИ",
+    "и\" ΦП:2342376769 CП802-Ф"
+  ],
+  "store": "Monetka",
+  "slug": "043_Monetka_8"
+}

@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Bilet_3.jpg",
+  "blocks_count": 33,
+  "rows_count": 24,
+  "receipt_type": "unknown",
+  "items_count": 0,
+  "items_sum": 0,
+  "total_found": null,
+  "total_source_row": null,
+  "total_inferred": false,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 3.03,
+  "rows_sample": [
+    "6CO",
+    "КАССИР: Менеджер смены",
+    "1.Билет",
+    "...",
+    "ΦH: 7380440902350018",
+    "ΦД: 28233 ΦП: 1676111811",
+    "СПАСИБО ЗА ПОКУПКУ!"
+  ],
+  "store": "Bilet",
+  "slug": "005_Bilet_3"
+}

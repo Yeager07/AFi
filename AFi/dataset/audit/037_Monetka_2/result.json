@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_2.jpg",
+  "blocks_count": 87,
+  "rows_count": 30,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 1379.9,
+  "total_found": 1379.9,
+  "total_source_row": "ИТОГ:.. .1379.90",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.11,
+  "rows_sample": [
+    "000 \"ДИОНИС - 2\"",
+    "620078, Г. ЕКАТЕРИНБУРГ, УЛ. МАЛЫШЕВА, Д. 156, ПОМЕЦ. 1",
+    "КАССОВЫЙ ЧЕК ПРИХОД",
+    "...",
+    "СТАНЬ УЧАСТНИКОМ ОПРОСА!",
+    "ОЦЕНИТЕ ПОКУПКУ В НАШЕМ МАГАЗИНЕ",
+    "ДОВЕРЯЕМ И ЦЕНИН ВАШЕ МНЕНИЕ!"
+  ],
+  "store": "Monetka",
+  "slug": "037_Monetka_2"
+}

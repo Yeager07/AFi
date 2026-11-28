@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Kirovskiy_1.jpg",
+  "blocks_count": 90,
+  "rows_count": 37,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 539.96,
+  "total_found": 539.96,
+  "total_source_row": "ИТОГО К ОПЛАТЕ -539.96",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.21,
+  "rows_sample": [
+    "000\"1EB\"",
+    "620043 СВЕРДЛОВСКАЯ ОБЛАСТЬ",
+    "Г. ЕКАТЕРИНБУРГ, У/ МАЛЫШЕВА, Д. 127",
+    "...",
+    "CAЙT ФHC WWV.NALOG.GOV.RU",
+    "3H KKT 0128200896 H 7380440902596729",
+    "PH KKT 0004282438028901 MHH 6670119690"
+  ],
+  "store": "Kirovskiy",
+  "slug": "022_Kirovskiy_1"
+}

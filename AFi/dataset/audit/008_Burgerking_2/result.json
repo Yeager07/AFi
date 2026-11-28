@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Burgerking_2.jpg",
+  "blocks_count": 59,
+  "rows_count": 29,
+  "receipt_type": "fastfood",
+  "items_count": 1,
+  "items_sum": 1199.94,
+  "total_found": 1199.94,
+  "total_source_row": "ИТОГО 1199.94 P",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 5.37,
+  "rows_sample": [
+    "18:29 BURGER 85",
+    "ОБЩЕСТВО С ОГРАНИЧЕННОЙ",
+    "ОТВЕТСТВЕННОСТЬЮ «БУРГЕР РУС»",
+    "...",
+    "СУMMA НДС 10% 14.54 ₽",
+    "ИТОГО 1199.94 P",
+    "Сохранить чек"
+  ],
+  "store": "Burgerking",
+  "slug": "008_Burgerking_2"
+}

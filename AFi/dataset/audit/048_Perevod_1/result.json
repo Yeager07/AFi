@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Perevod_1.jpg",
+  "blocks_count": 31,
+  "rows_count": 25,
+  "receipt_type": "transfer",
+  "items_count": 0,
+  "items_sum": 0,
+  "total_found": null,
+  "total_source_row": null,
+  "total_inferred": false,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 5.38,
+  "rows_sample": [
+    "10:22 Глорихол 464",
+    "Документ-20..-102110.рdf - только для чтения",
+    "K7",
+    "...",
+    "0.00 P",
+    "Номер операции в Сбп",
+    "B6288052044817150B10120011870702"
+  ],
+  "store": "Perevod",
+  "slug": "048_Perevod_1"
+}

@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Kirovskiy_2.jpg",
+  "blocks_count": 67,
+  "rows_count": 22,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 622.95,
+  "total_found": 622.95,
+  "total_source_row": "ИТОГО К ОПЛАТЕ =622.95",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.06,
+  "rows_sample": [
+    "000 \"ЛЕВ\"",
+    "620049 СВЕРАЛОВСКАЯ ОБЛАСТЬ",
+    "Г. ЕКАТЕРИНБУРГ, УЛ. МАЛЫШЕВА, 127",
+    "...",
+    "CAT ФHC WWW.NALOG.GOV.RU",
+    "3H KKT 0128206965 H 7380440902753318",
+    "PHKKT 0005471243022346 IHH 6670119690"
+  ],
+  "store": "Kirovskiy",
+  "slug": "023_Kirovskiy_2"
+}

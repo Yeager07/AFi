@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Apteka_2.jpg",
+  "blocks_count": 50,
+  "rows_count": 32,
+  "receipt_type": "pharmacy",
+  "items_count": 1,
+  "items_sum": 99.0,
+  "total_found": 99.0,
+  "total_source_row": "НТОГ ≡99.00",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 3.02,
+  "rows_sample": [
+    "ΑΠΤΕΚΑ BУTA",
+    "ОО0 \"АФИНа\" АПТеЧНый ПУНКт И1021",
+    "PH KKT:0006812380058202 29.10.26 16:16",
+    "...",
+    "Мобильное приложение \"Аптека Вита\"",
+    "служба 88007550003",
+    "справочная"
+  ],
+  "store": "Apteka",
+  "slug": "002_Apteka_2"
+}

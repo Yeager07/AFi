@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_7.jpg",
+  "blocks_count": 91,
+  "rows_count": 33,
+  "receipt_type": "products",
+  "items_count": 5,
+  "items_sum": 603.65,
+  "total_found": 603.65,
+  "total_source_row": null,
+  "total_inferred": true,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 5.7,
+  "rows_sample": [
+    "19:42 463",
+    "AFi",
+    "Фото чека",
+    "...",
+    "3Л. АДP. OTПРАВИТЕЛЯ:ЕСНЕСКО1-ОFD.RU",
+    "0ФД:А0 \"ЗНЕРГЕТИЧЕСКИЕ СИСТЕМЫ И КОМИУНИКАЦИ",
+    "и 0N:0300779241 CP802-0"
+  ],
+  "store": "Monetka",
+  "slug": "042_Monetka_7"
+}

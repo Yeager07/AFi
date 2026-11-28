@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Magnit_1.jpg",
+  "blocks_count": 28,
+  "rows_count": 20,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 729.99,
+  "total_found": 729.99,
+  "total_source_row": null,
+  "total_inferred": true,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 4.15,
+  "rows_sample": [
+    "M МАГНИТ",
+    "ЦЕНА СО СКИДКОЙ КОЛ-ВО ИТОГ",
+    "МИRЕ! ТОРТ ПЛОМБИРНЫЙ 0,75КГ КОРРЕКССХЛЕБПРОМ",
+    "...",
+    "ΦH 738243900323044",
+    "PH KKT 0804628724030364",
+    "31.10.26 19 18"
+  ],
+  "store": "Magnit",
+  "slug": "024_Magnit_1"
+}

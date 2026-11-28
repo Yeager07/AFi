@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Mcosmetik_2.jpg",
+  "blocks_count": 85,
+  "rows_count": 38,
+  "receipt_type": "products",
+  "items_count": 5,
+  "items_sum": 839.04,
+  "total_found": 839.04,
+  "total_source_row": "ИТОГ 839.04",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.08,
+  "rows_sample": [
+    "МКОСМЕТИК",
+    "ЦЕHA ЦЕНА СО СКИДКОЙ KOЛ-BO ИТОГ",
+    "МАГНИТ Губки для пОсУды УнивеРс 10шТ: 6",
+    "...",
+    "A6304084004320000810020011881102",
+    "039.4",
+    "КОНИССИЯ. PY6.: 0.00"
+  ],
+  "store": "Mcosmetik",
+  "slug": "027_Mcosmetik_2"
+}

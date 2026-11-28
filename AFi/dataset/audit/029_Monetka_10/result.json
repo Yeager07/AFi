@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_10.jpg",
+  "blocks_count": 29,
+  "rows_count": 18,
+  "receipt_type": "products",
+  "items_count": 1,
+  "items_sum": 9.18,
+  "total_found": 9.18,
+  "total_source_row": null,
+  "total_inferred": true,
+  "sum_matches": null,
+  "error": null,
+  "elapsed_sec": 3.97,
+  "rows_sample": [
+    "О00 \"ЗЛЕМЕНГ-ТРЕЙД\"",
+    "520076, Г.ЕКАТЕРИНБУРГ, УЛ.МАЛЫШЕВА, 4.140",
+    "КАССОВЫЙ ЧЕК ПРИХОД",
+    "...",
+    "03.11.26 15:29 CAMT ФHC:UUU.NAL0G.RU",
+    "ЭЛ. АДР. ОТПРАВИТЕЛЯ:ЕСНЕСКА1-ОFD.RU",
+    "A:78768 N:2261000705 CПB02-"
+  ],
+  "store": "Monetka",
+  "slug": "029_Monetka_10"
+}

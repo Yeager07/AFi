@@ -1,0 +1,25 @@
+{
+  "file": "C:\\AFi\\AFi\\dataset\\raw\\Monetka_14.jpg",
+  "blocks_count": 54,
+  "rows_count": 26,
+  "receipt_type": "products",
+  "items_count": 2,
+  "items_sum": 319.98,
+  "total_found": 319.98,
+  "total_source_row": "ИТОГ: .319.98",
+  "total_inferred": false,
+  "sum_matches": true,
+  "error": null,
+  "elapsed_sec": 4.06,
+  "rows_sample": [
+    "000 \"ДИОНИС 2\"",
+    "620078, СВЕРДЛОВСКАЯ ОБЛ. Г. ЕКАТЕРИНБУРГ, УЛ. МАЛЫШЕВА, Д.",
+    "156, ПОМЕШ.",
+    "...",
+    "МЕСТО РАСЧЕТОВ:МАГАЗИН \"МОНЕТКА\" 18 .11.26 17:01 ФД:1480",
+    "КАССИР:ОПРОКИДНЕВА СВЕТЛАНА АРКАДЬЕВНА CAЙT ΦHC WWW.NALOG.GOU.P",
+    "3Л. АДP. OTПРАВИТЕЛЯ:ЕСHЕСК@1-ОFD.RU ФП 0658681"
+  ],
+  "store": "Monetka",
+  "slug": "033_Monetka_14"
+}
