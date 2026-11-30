@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="OcrPoc.MainPage"
+             Title="OCR PoC">
+
+    <Grid RowDefinitions="Auto,*" Padding="15" RowSpacing="10">
+
+        <!-- ==================== Верхняя часть: кнопки и превью ==================== -->
+        <VerticalStackLayout Grid.Row="0" Spacing="10">
+
+            <Label Text="LMSupply.Ocr — тест"
+                   FontSize="16"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center" />
+
+            <Button x:Name="PickButton"
+                    Text="📷 Выбрать фото чека"
+                    Clicked="OnPickPhotoClicked"
+                    BackgroundColor="#512BD4"
+                    TextColor="White"
+                    CornerRadius="8"
+                    HeightRequest="48" />
+
+            <Image x:Name="PreviewImage"
+                   HeightRequest="100"
+                   Aspect="AspectFit"
+                   IsVisible="False" />
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button x:Name="RecognizeButton"
+                        Grid.Column="0"
+                        Text="🔍 Распознать"
+                        Clicked="OnRecognizeClicked"
+                        IsEnabled="False"
+                        BackgroundColor="#28a745"
+                        TextColor="White"
+                        CornerRadius="8"
+                        HeightRequest="48" />
+
+                <Button x:Name="ShareButton"
+                        Grid.Column="1"
+                        Text="📤 Поделиться"
+                        Clicked="OnShareClicked"
+                        IsEnabled="False"
+                        BackgroundColor="#007bff"
+                        TextColor="White"
+                        CornerRadius="8"
+                        HeightRequest="48" />
+            </Grid>
+
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="False"
+                               IsVisible="False"
+                               Color="#512BD4" />
+
+            <Label x:Name="StatusLabel"
+                   Text="Выберите фото чека"
+                   FontSize="13"
+                   TextColor="#888"
+                   HorizontalOptions="Center" />
+        </VerticalStackLayout>
+
+        <!-- ==================== Результат ====================
+             Отдельный ScrollView — прокручивается независимо от страницы. -->
+        <Border Grid.Row="1"
+                Stroke="#333"
+                StrokeThickness="1"
+                StrokeShape="RoundRectangle 8"
+                BackgroundColor="#1a1a1a"
+                Padding="10">
+            <ScrollView>
+                <Label x:Name="ResultLabel"
+                       FontSize="11"
+                       TextColor="#ddd"
+                       LineBreakMode="WordWrap" />
+            </ScrollView>
+        </Border>
+    </Grid>
+
+</ContentPage>
