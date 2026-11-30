@@ -407,6 +407,26 @@
                         Padding="16,0" />
             </Grid>
         </Border>
+
+        <!-- ==================== Loading overlay ====================
+             Полностью перекрывает контент, пока идёт первичная
+             загрузка данных (MainViewModel.IsInitialLoading).
+             Убирается автоматически, когда LoadAsync завершится. -->
+        <Grid IsVisible="{Binding IsInitialLoading}"
+              BackgroundColor="{DynamicResource PageBackgroundColor}">
+            <VerticalStackLayout VerticalOptions="Center"
+                                 HorizontalOptions="Center"
+                                 Spacing="16">
+                <ActivityIndicator IsRunning="{Binding IsInitialLoading}"
+                                   Color="{DynamicResource PrimaryColor}"
+                                   WidthRequest="48"
+                                   HeightRequest="48" />
+                <Label Text="Загрузка данных..."
+                       FontSize="14"
+                       TextColor="{DynamicResource TextSecondaryColor}"
+                       HorizontalOptions="Center" />
+            </VerticalStackLayout>
+        </Grid>
     </Grid>
 
 </ContentPage>

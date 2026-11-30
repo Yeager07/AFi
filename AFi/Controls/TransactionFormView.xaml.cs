@@ -115,8 +115,65 @@ public partial class TransactionFormView : ContentView
         FormViewModel?.RefreshItemsTotal();
     }
 
+    // ==================== Enter → следующее поле ====================
+
+    /// <summary>
+    /// Enter на клавиатуре:
+    ///   - если есть следующее поле — переводим фокус туда;
+    ///   - если это последнее поле — скрываем клавиатуру.
+    /// Порядок полей берём из визуального дерева (сверху вниз):
+    ///   Сумма → Комментарий → Name₁ → Qty₁ → Price₁ → ... → Priceₙ.
+    /// При редактировании Сумма (IsReadOnly) автоматически пропускается.
+    /// </summary>
     private void OnEntryCompleted(object? sender, EventArgs e)
     {
-        KeyboardHelper.Hide();
+        if (sender is not Entry entry)
+        {
+            KeyboardHelper.Hide();
+            return;
+        }
+
+        var entries = GetVisibleEntriesInOrder();
+
+        var idx = entries.IndexOf(entry);
+
+        if (idx >= 0 && idx < entries.Count - 1)
+        {
+            // Переход к следующему полю. Focus() на Android
+            // автоматически показывает клавиатуру.
+            var next = entries[idx + 1];
+            next.Focus();
+        }
+        else
+        {
+            // Последнее поле — скрываем клавиатуру и снимаем фокус.
+            entry.Unfocus();
+            KeyboardHelper.Hide();
+        }
+    }
+
+    private List<Entry> GetVisibleEntriesInOrder()
+    {
+        return this.GetVisualTreeDescendants()
+                   .OfType<Entry>()
+                   .Where(x => x.IsEnabled && !x.IsReadOnly && IsReallyVisible(x))
+                   .ToList();
+    }
+
+    /// <summary>
+    /// Проверяет, что элемент действительно видим — с учётом всей
+    /// цепочки родителей. Нужно потому, что IsVisible у ребёнка
+    /// не учитывает IsVisible родителя (например, группы позиций
+    /// с IsVisible="{Binding HasItems}").
+    /// </summary>
+    private static bool IsReallyVisible(Element? element)
+    {
+        while (element is not null)
+        {
+            if (element is VisualElement ve && !ve.IsVisible)
+                return false;
+            element = element.Parent;
+        }
+        return true;
     }
 }

@@ -11,7 +11,8 @@ namespace AFi.ViewModels;
 
 public partial class HistoryViewModel : ObservableObject, IQueryAttributable, IRecipient<DataChangedMessage>
 {
-    private const int PageSize = 50;
+    // v2: PageSize 50 → 25 (меньше элементов на кадр → плавнее прокрутка)
+    private const int PageSize = 25;
 
     private readonly DatabaseService _db;
     private readonly IDialogService _dialogs;

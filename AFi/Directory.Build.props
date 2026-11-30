@@ -1,0 +1,13 @@
+<Project>
+  <!-- ============================================================
+       Глобальные настройки MSBuild для проекта AFi.
+       Файл автоматически подхватывается при сборке всех .csproj
+       в этой папке и ниже (без явного подключения).
+       ============================================================ -->
+
+  <PropertyGroup>
+    <!-- Путь к Android SDK (перенесён из %LOCALAPPDATA%\Android\Sdk
+         в C:\Android\Sdk). Без этого MAUI-тулинг даёт ошибку XA5300. -->
+    <AndroidSdkDirectory>C:\Android\Sdk</AndroidSdkDirectory>
+  </PropertyGroup>
+</Project>

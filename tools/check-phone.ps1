@@ -28,23 +28,57 @@ function Write-Err($text) {
 # ---------------------------------------------------------------------
 Write-Header "Locating adb.exe"
 
-$adbCandidates = @(
-    "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe",
-    "$env:ProgramFiles\Android\Sdk\platform-tools\adb.exe",
-    "${env:ProgramFiles(x86)}\Android\Sdk\platform-tools\adb.exe"
-)
+# Кандидаты путей к adb.exe, по приоритету:
+#   1. Явный путь (мы перенесли SDK сюда)
+#   2. ANDROID_HOME (стандарт Android)
+#   3. ANDROID_SDK_ROOT (устаревший стандарт, но ещё используется)
+#   4. %LOCALAPPDATA%\Android\Sdk (дефолт MAUI-тулинга)
+#   5. adb из PATH
 
-$adb = $adbCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+$adbCandidates = New-Object System.Collections.Generic.List[string]
 
+# Приоритет 1: явный путь
+$adbCandidates.Add("C:\Android\Sdk\platform-tools\adb.exe")
+
+# Приоритет 2: ANDROID_HOME
+if ($env:ANDROID_HOME) {
+    $adbCandidates.Add((Join-Path $env:ANDROID_HOME "platform-tools\adb.exe"))
+}
+
+# Приоритет 3: ANDROID_SDK_ROOT
+if ($env:ANDROID_SDK_ROOT) {
+    $adbCandidates.Add((Join-Path $env:ANDROID_SDK_ROOT "platform-tools\adb.exe"))
+}
+
+# Приоритет 4: дефолтный путь MAUI
+if ($env:LOCALAPPDATA) {
+    $adbCandidates.Add((Join-Path $env:LOCALAPPDATA "Android\Sdk\platform-tools\adb.exe"))
+}
+
+# Уникальные существующие пути
+$adbCandidates = $adbCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+
+$adb = $adbCandidates | Select-Object -First 1
+
+# Приоритет 5: adb из PATH
 if (-not $adb) {
     $adbInPath = Get-Command adb -ErrorAction SilentlyContinue
     if ($adbInPath) { $adb = $adbInPath.Source }
 }
 
 if (-not $adb) {
-    Write-Err "adb.exe not found. Make sure Android SDK is installed."
-    Write-Host "    Expected paths:" -ForegroundColor DarkGray
-    $adbCandidates | ForEach-Object { Write-Host "      $_" -ForegroundColor DarkGray }
+    Write-Err "adb.exe not found."
+    Write-Host ""
+    Write-Host "  Проверенные пути:" -ForegroundColor DarkGray
+    Write-Host "    C:\Android\Sdk\platform-tools\adb.exe" -ForegroundColor DarkGray
+    Write-Host "    $env:ANDROID_HOME\platform-tools\adb.exe" -ForegroundColor DarkGray
+    Write-Host "    $env:ANDROID_SDK_ROOT\platform-tools\adb.exe" -ForegroundColor DarkGray
+    Write-Host "    $env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -ForegroundColor DarkGray
+    Write-Host ""
+    Write-Host "  Что делать:" -ForegroundColor DarkGray
+    Write-Host "    1. Проверь, что C:\Android\Sdk\platform-tools\adb.exe существует" -ForegroundColor DarkGray
+    Write-Host "    2. Или задай переменную ANDROID_HOME = C:\Android\Sdk" -ForegroundColor DarkGray
+    Write-Host "    3. Или добавь C:\Android\Sdk\platform-tools в PATH" -ForegroundColor DarkGray
     exit 1
 }
 
