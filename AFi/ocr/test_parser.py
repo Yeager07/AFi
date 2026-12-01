@@ -3,12 +3,14 @@
 # ============================================================
 # Этап 8.7.1. Использует сохранённые OCR-блоки без PaddleOCR.
 # Исходный аудит не изменяется. Отчёт сохраняется отдельно.
+# v3.8.1: отдельная диагностика суммы Quantity * UnitPrice как в AFi.
 # ============================================================
 
 import argparse
 import json
 import math
 from collections import Counter
+from decimal import Decimal, ROUND_HALF_EVEN
 from pathlib import Path
 
 
@@ -78,6 +80,22 @@ def item_warnings(items: list) -> list:
     return warnings
 
 
+def calculation_metrics(items: list, receipt_total: float | None) -> dict:
+    # TransactionItem.Total = Quantity * UnitPrice (decimal).
+    # RefreshItemsTotal суммирует без промежуточного округления.
+    raw_sum = sum((Decimal(str(item['quantity'])) * Decimal(str(item['price']))
+                   for item in items), Decimal('0'))
+    calculated_sum = raw_sum.quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN)
+    diff = None if receipt_total is None else raw_sum - Decimal(str(receipt_total))
+    # Та же граница 0.01, что в RefreshAmountMismatch; отдельно от аудита.
+    warning = bool(items) and diff is not None and abs(diff) >= Decimal('0.01')
+    return {'receipt_total': receipt_total,
+            'calculated_sum': float(calculated_sum),
+            'calculated_diff': None if diff is None else float(
+                diff.quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN)),
+            'calculation_warning': warning}
+
+
 def run_receipt(audit_dir: Path, baseline: dict, parser) -> dict:
     slug = baseline['slug']
     folder = audit_dir / slug
@@ -108,7 +126,7 @@ def run_receipt(audit_dir: Path, baseline: dict, parser) -> dict:
                       items_count=len(items), items_sum=items_sum,
                       total_found=total, items_equal=compare_items(expected, items),
                       warnings=item_warnings(items), baseline_warnings=item_warnings(expected),
-                      items=items)
+                      items=items, **calculation_metrics(items, total))
     except Exception as error:
         result['error'] = f'{type(error).__name__}: {error}'
     return result
@@ -158,6 +176,10 @@ def main() -> int:
               f" |{flag} | warnings: {len(r['warnings'])}")
         if r['error']:
             print(f"  {r['error']}")
+        elif r.get('calculation_warning'):
+            print(f"  CALCULATION WARNING: receipt={r['receipt_total']:.2f}"
+                  f" | items={r['items_sum']:.2f} | calculated={r['calculated_sum']:.2f}"
+                  f" | diff={r['calculated_diff']:+.2f}")
 
     count = len(results)
     old_success = sum(before[s] for s in SUCCESS)
@@ -174,7 +196,14 @@ def main() -> int:
           f'{sum(len(r["baseline_warnings"]) for r in results)} -> '
           f'{sum(len(r["warnings"]) for r in results)}')
 
-    report = {'count': count, 'before': dict(before), 'after': dict(after),
+    calculation_warnings = [r['slug'] for r in results if r.get('calculation_warning')]
+    calculation_unverified = [r['slug'] for r in results
+                              if r['status'] != 'error' and r.get('receipt_total') is None]
+    print(f'Предупреждения расчёта AFi: {len(calculation_warnings)}; '
+          f'без распознанного ИТОГО: {len(calculation_unverified)}')
+
+    report = {'count': count, 'calculation_warnings': calculation_warnings,
+              'calculation_unverified': calculation_unverified, 'before': dict(before), 'after': dict(after),
               'regressions': regressions, 'improvements': improvements,
               'changed_items': changed, 'changed_statuses': status_changes,
               'receipts': results}

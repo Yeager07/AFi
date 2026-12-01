@@ -92,8 +92,26 @@ async def recognize_receipt(
         print(f"[OCR] Распознано блоков: {len(blocks)}")
 
         rows = group_into_rows(blocks)
+
+                # Временная диагностика OCR
+        print("\n========== OCR ROWS ==========")
+        for i, row in enumerate(rows):
+            print(f"{i:03d}: {[item['text'] for item in row]}")
+        print("==============================\n")
+
         receipt_type = detect_receipt_type(rows)
         items = parse_structured_items(rows)
+
+                # Временная диагностика позиций
+        print("\n========== OCR ITEMS ==========")
+        for i, item in enumerate(items):
+            print(f"{i + 1:03d}: {item}")
+        print("===============================\n")
+        print(
+            f"[OCR] Сумма quantity * price: "
+            f"{sum(i['quantity'] * i['price'] for i in items):.2f}"
+        )
+
         total, _ = find_total(rows)
 
         items_sum = round(sum(i["total"] for i in items), 2)

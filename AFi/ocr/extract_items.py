@@ -1,7 +1,11 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.7.1 (декабрь 2026).
+# Версия 3.8.1 (декабрь 2026).
+#   - Вес/объём упаковки не является ценой товара.
+#   - KX как кг только при арифметическом подтверждении.
+#   - Контекстные исправления названий из тестов телефона.
+# Выделение количества покупки отдельно от веса упаковки.
 # Изменения относительно 3.7:
 #   - Многострочные билеты проверяются до общего маркера ИТОГ.
 #   - Заголовки товарных таблиц сохраняют приоритет.
@@ -39,6 +43,12 @@ OCR_FIXES = {
     "СНАК": "СМАК",  # v3.5: OCR путает М↔Н (СМАК БАТОН)
 }
 
+OCR_PHRASE_FIXES = {
+    "LOUE IS OCBEXANUME KONOETH": "LOVE IS ОСВЕЖАЮЩИЕ КОНФЕТЫ",
+    "LOVE IS ОСВЕXANUME": "LOVE IS ОСВЕЖАЮЩИЕ",
+    "ЧОКО БОМ": "ЧОКО БОЙ",
+}
+
 COMMON_PRODUCTS = [
     "МОЛОКО", "ХЛЕБ", "БАТОН", "САХАР", "СОЛЬ", "МАЙОНЕЗ", "КЕТЧУП", "ЙОГУРТ",
     "КЕФИР", "СМЕТАНА", "ТВОРОГ", "СЫР", "МАСЛО", "СОСИСКИ", "КОЛБАСА", "ПЕЛЬМЕНИ",
@@ -72,6 +82,13 @@ FUZZY_DICT = list(set(COMMON_PRODUCTS + COMMON_BRANDS))
 # ============================================================
 
 PRICE_PATTERN = re.compile(r'(\d+\.\d{1,2})(?![.,\d])')
+
+# Только цены товаров: десятичный вес/объём оставляем в названии.
+_PRODUCT_PRICE_PATTERN = re.compile(
+    r'(\d+\.\d{1,2})(?![.,\d])'
+    r'(?!\s*(?:КГ|KГ|KΓ|KG|ГР|Г|G|МЛ|ML|Л|L)(?![\w]))',
+    re.IGNORECASE
+)
 
 QTY_PATTERN = re.compile(
     r'(\d+(?:[.,]\d+)?)\s*'
@@ -195,6 +212,9 @@ def fuzzy_fix_word(word: str) -> str:
 
 
 def fix_name(name: str) -> str:
+    for source, target in OCR_PHRASE_FIXES.items():
+        name = re.sub(r"(?<!\w)" + re.escape(source) + r"(?!\w)",
+                      lambda _: target, name, flags=re.IGNORECASE)
     words = name.split()
     fixed = []
     for w in words:
@@ -450,6 +470,46 @@ def _is_suspicious_latin_name(letters: str) -> bool:
     return all(c.isascii() and c.isalpha() for c in letters)
 
 
+# Количество в расчётной части: OCR может путать О/0 и В/8.
+_PURCHASE_QTY = re.compile(
+    r'(?<![\w.,])(?P<num>[0-9ОOоo]+(?:[.,][0-9ОOоoВBвb]+)?)\s*'
+    r'(?P<unit>О?Ш[ТTГ]|[WwVv][TtRrГгFf]|[UuИи][TtТт]|[TtТт]|КГ|KГ|KΓ|KG|KX|КХ|KХ|КX|ГР|Г|G)\.?'
+    r'(?P<mult>\s*[XХ×*](?![\w])|(?=$|\s|[.,;:]))', re.IGNORECASE
+)
+_QTY_DIGITS = str.maketrans('ОOоoВBвb', '00008888')
+
+
+def _purchase_quantity(row: str):
+    candidates = []
+    for match in _PURCHASE_QTY.finditer(row):
+        num = match.group('num').translate(_QTY_DIGITS).replace(',', '.')
+        quantity = float(num)
+        unit = match.group('unit').upper()
+        # Вес упаковки без знака умножения не является количеством покупки.
+        is_weight = unit in ('КГ', 'KГ', 'KΓ', 'KG', 'KX', 'КХ', 'KХ', 'КX', 'ГР', 'Г', 'G')
+        if unit in ('KX', 'КХ', 'KХ', 'КX') or any(c in match.group('num') for c in 'ВBвb'):
+            remainder = row[:match.start()] + ' ' + row[match.end():]
+            prices = _extract_prices_from_row(remainder)
+            if len(prices) < 2 or abs(quantity * prices[-2] - prices[-1]) > 0.02:
+                continue
+        if quantity <= 0 or (is_weight and not match.group('mult') and '.' not in num):
+            continue
+        if is_weight and not match.group('mult'):
+            remainder = row[:match.start()] + ' ' + row[match.end():]
+            prices = _extract_prices_from_row(remainder)
+            if len(prices) < 2 or abs(quantity * prices[-2] - prices[-1]) > 0.02:
+                continue
+        if unit in ('T', 'Т') and not match.group('mult'):
+            continue
+        if not is_weight and not quantity.is_integer():
+            continue
+        candidates.append((bool(match.group('mult')), match.start(), match, quantity))
+    if not candidates:
+        return None, 1.0
+    _, _, match, quantity = max(candidates, key=lambda c: (c[0], c[1]))
+    return match, quantity
+
+
 def parse_product_row(row_str: str, last_name: str | None = None) -> dict | None:
     row_norm = normalize_ocr(row_str)
     row_upper = normalize_header(row_norm)
@@ -457,18 +517,15 @@ def parse_product_row(row_str: str, last_name: str | None = None) -> dict | None
     if _should_skip_row(row_upper):
         return None
 
-    prices = _extract_prices_from_row(row_str)
+    qty_match, quantity = _purchase_quantity(row_norm)
+    has_qty_marker = qty_match is not None
+    # Удаляем только выбранное количество до поиска цен.
+    name = row_norm
+    if qty_match:
+        name = name[:qty_match.start()] + ' ' + name[qty_match.end():]
+    prices = [float(p) for p in _PRODUCT_PRICE_PATTERN.findall(name)]
     if not prices:
         return None
-
-    qty_match = QTY_PATTERN.search(row_norm)
-    has_qty_marker = qty_match is not None
-    quantity = 1.0
-    if qty_match:
-        try:
-            quantity = float(qty_match.group(1).replace(',', '.'))
-        except ValueError:
-            pass
 
     if len(prices) >= 2:
         price = prices[-2]
@@ -477,11 +534,9 @@ def parse_product_row(row_str: str, last_name: str | None = None) -> dict | None
         price = prices[0]
         total = price * quantity
 
-    name = row_norm
-    name = QTY_PATTERN.sub('', name)
     name = VAT_PATTERN.sub('', name)
     name = VAT_FALLBACK.sub('', name)
-    name = PRICE_PATTERN.sub('', name)
+    name = _PRODUCT_PRICE_PATTERN.sub('', name)
     name = clean_edges(name)
 
     letters_only = re.sub(r'[^А-Яа-яA-Za-z]', '', name)
@@ -544,7 +599,7 @@ def parse_products(rows: list) -> list:
             last_name = None
         else:
             letters = re.sub(r'[^А-Яа-яA-Za-z]', '', row_str)
-            has_price = PRICE_PATTERN.search(row_str) is not None
+            has_price = _PRODUCT_PRICE_PATTERN.search(normalize_ocr(row_str)) is not None
             is_pure_vat = PURE_VAT_LINE.match(row_str) is not None
             if (len(letters) >= 3 and not has_price
                     and not _should_skip_row(upper)
