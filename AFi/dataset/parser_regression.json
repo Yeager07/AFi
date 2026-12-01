@@ -1,13 +1,14 @@
 {
   "count": 50,
+  "internal_warnings": [
+    "042_Monetka_7"
+  ],
   "calculation_warnings": [],
   "calculation_unverified": [
     "005_Bilet_3",
     "006_Bilet_4",
     "024_Magnit_1",
     "029_Monetka_10",
-    "034_Monetka_15",
-    "040_Monetka_5",
     "042_Monetka_7"
   ],
   "before": {
@@ -17,8 +18,8 @@
     "inferred": 5
   },
   "after": {
-    "match": 43,
-    "inferred": 7
+    "match": 45,
+    "inferred": 5
   },
   "regressions": [],
   "improvements": [
@@ -53,6 +54,8 @@
     "012_Chijik_2",
     "014_Energy_1",
     "032_Monetka_13",
+    "034_Monetka_15",
+    "040_Monetka_5",
     "048_Perevod_1"
   ],
   "receipts": [
@@ -81,7 +84,9 @@
       "receipt_total": 199.0,
       "calculated_sum": 199.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "002_Apteka_2",
@@ -108,7 +113,9 @@
       "receipt_total": 99.0,
       "calculated_sum": 99.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "003_Bilet_1",
@@ -142,7 +149,9 @@
       "receipt_total": 10560.0,
       "calculated_sum": 10560.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "004_Bilet_2",
@@ -169,7 +178,9 @@
       "receipt_total": 735.0,
       "calculated_sum": 735.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "005_Bilet_3",
@@ -196,7 +207,9 @@
       "receipt_total": null,
       "calculated_sum": 1800.0,
       "calculated_diff": null,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "006_Bilet_4",
@@ -223,7 +236,9 @@
       "receipt_total": null,
       "calculated_sum": 1600.0,
       "calculated_diff": null,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "007_Burgerking_1",
@@ -250,7 +265,9 @@
       "receipt_total": 1501.95,
       "calculated_sum": 1501.95,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "008_Burgerking_2",
@@ -277,7 +294,9 @@
       "receipt_total": 1199.94,
       "calculated_sum": 1199.94,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "009_Burgerking_3",
@@ -304,7 +323,9 @@
       "receipt_total": 1479.95,
       "calculated_sum": 1479.95,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "010_Burgerking_4",
@@ -331,7 +352,9 @@
       "receipt_total": 1501.95,
       "calculated_sum": 1501.95,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "011_Chijik_1",
@@ -358,7 +381,9 @@
       "receipt_total": 1361.28,
       "calculated_sum": 1361.28,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "012_Chijik_2",
@@ -542,7 +567,9 @@
       "receipt_total": 2151.04,
       "calculated_sum": 2151.04,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "013_Chijik_3",
@@ -569,7 +596,9 @@
       "receipt_total": 2581.8,
       "calculated_sum": 2581.8,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "014_Energy_1",
@@ -596,7 +625,9 @@
       "receipt_total": 500.0,
       "calculated_sum": 500.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "015_Faberlik_1",
@@ -623,7 +654,9 @@
       "receipt_total": 2072.0,
       "calculated_sum": 2072.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "016_Faberlik_2",
@@ -650,7 +683,9 @@
       "receipt_total": 989.0,
       "calculated_sum": 989.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "017_Jiznmart_1",
@@ -677,7 +712,9 @@
       "receipt_total": 297.0,
       "calculated_sum": 297.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "018_Jiznmart_2",
@@ -704,7 +741,9 @@
       "receipt_total": 308.0,
       "calculated_sum": 308.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "019_Jiznmart_3",
@@ -731,7 +770,9 @@
       "receipt_total": 34.0,
       "calculated_sum": 34.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "020_Jiznmart_4",
@@ -758,7 +799,9 @@
       "receipt_total": 246.0,
       "calculated_sum": 246.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "021_Kb_1",
@@ -785,7 +828,9 @@
       "receipt_total": 374.76,
       "calculated_sum": 374.76,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "022_Kirovskiy_1",
@@ -812,7 +857,9 @@
       "receipt_total": 539.96,
       "calculated_sum": 539.96,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "023_Kirovskiy_2",
@@ -839,7 +886,9 @@
       "receipt_total": 622.95,
       "calculated_sum": 622.95,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "024_Magnit_1",
@@ -866,7 +915,9 @@
       "receipt_total": null,
       "calculated_sum": 729.99,
       "calculated_diff": null,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "025_Magnit_2",
@@ -893,7 +944,9 @@
       "receipt_total": 136.99,
       "calculated_sum": 136.99,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "026_Mcosmetik_1",
@@ -948,7 +1001,9 @@
       "receipt_total": 869.95,
       "calculated_sum": 869.95,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "027_Mcosmetik_2",
@@ -1003,7 +1058,9 @@
       "receipt_total": 839.04,
       "calculated_sum": 839.04,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "028_Monetka_1",
@@ -1156,7 +1213,9 @@
       "receipt_total": 1995.34,
       "calculated_sum": 1995.34,
       "calculated_diff": -0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": -0.0,
+      "internal_warning": false
     },
     {
       "slug": "029_Monetka_10",
@@ -1183,7 +1242,9 @@
       "receipt_total": null,
       "calculated_sum": 9.18,
       "calculated_diff": null,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "030_Monetka_11",
@@ -1290,7 +1351,9 @@
       "receipt_total": 1424.89,
       "calculated_sum": 1424.89,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "031_Monetka_12",
@@ -1317,7 +1380,9 @@
       "receipt_total": 1715.0,
       "calculated_sum": 1715.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "032_Monetka_13",
@@ -1344,7 +1409,9 @@
       "receipt_total": 89.99,
       "calculated_sum": 89.99,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "033_Monetka_14",
@@ -1378,80 +1445,17 @@
       "receipt_total": 319.98,
       "calculated_sum": 319.98,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "034_Monetka_15",
       "baseline_status": "inferred",
       "baseline_sum": 1549.87,
-      "status": "inferred",
+      "status": "match",
       "items_equal": false,
-      "warnings": [
-        {
-          "index": 3,
-          "name": "ПЕЧЕНЬЕ ПОСИДЕЛКМНО ОВСЯНО",
-          "quantity": 0.993,
-          "price": 89.99,
-          "total": 89.39,
-          "calculated": 89.36
-        },
-        {
-          "index": 5,
-          "name": "МЕКАРОННИЕ ИЗДЕЛИЯ МАКФЙ В",
-          "quantity": 0.999,
-          "price": 69.99,
-          "total": 69.9,
-          "calculated": 69.92
-        },
-        {
-          "index": 6,
-          "name": "ПЕЧЕНЬЕ ЧОКО БОЙ К/У 45Г",
-          "quantity": 2.0,
-          "price": 44.99,
-          "total": 63.95,
-          "calculated": 89.98
-        },
-        {
-          "index": 7,
-          "name": "СГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ",
-          "quantity": 0.994,
-          "price": 94.99,
-          "total": 94.39,
-          "calculated": 94.42
-        },
-        {
-          "index": 8,
-          "name": "ИСГУРТ ПИТЬЕВОЙ КЛУБНИКА 2",
-          "quantity": 0.995,
-          "price": 94.99,
-          "total": 94.5,
-          "calculated": 94.52
-        },
-        {
-          "index": 9,
-          "name": "ХОТСТЕРЫ 250Г. ГОРЯЧАЯ ШТУ",
-          "quantity": 0.963,
-          "price": 159.99,
-          "total": 154.1,
-          "calculated": 154.07
-        },
-        {
-          "index": 10,
-          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ 250Г",
-          "quantity": 0.999,
-          "price": 159.99,
-          "total": 159.89,
-          "calculated": 159.83
-        },
-        {
-          "index": 13,
-          "name": "СНР ТИЛЬЗИТЕР 45 200Г. БЕ",
-          "quantity": 0.997,
-          "price": 189.99,
-          "total": 189.4,
-          "calculated": 189.42
-        }
-      ],
+      "warnings": [],
       "baseline_warnings": [
         {
           "index": 1,
@@ -1529,8 +1533,8 @@
       "error": null,
       "receipt_type": "products",
       "items_count": 13,
-      "items_sum": 1549.87,
-      "total_found": null,
+      "items_sum": 1584.86,
+      "total_found": 1584.86,
       "items": [
         {
           "name": "ПЕВРОВЫЙ ЛИСТ ПП 10Г. ПРИ",
@@ -1549,58 +1553,66 @@
         {
           "name": "ПЕЧЕНЬЕ ПОСИДЕЛКМНО ОВСЯНО",
           "name_raw": "ПЕЧЕНЬЕ ПОСИДЕЛКМНО ОВСЯНО",
-          "quantity": 0.993,
+          "quantity": 1.0,
           "price": 89.99,
-          "total": 89.39
+          "total": 89.99,
+          "total_raw": 89.39
         },
         {
           "name": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П",
           "name_raw": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П",
-          "quantity": 0.992,
+          "quantity": 1.0,
           "price": 74.99,
-          "total": 74.39
+          "total": 74.99,
+          "total_raw": 74.39
         },
         {
           "name": "МЕКАРОННИЕ ИЗДЕЛИЯ МАКФЙ В",
           "name_raw": "МЕКАРОННИЕ ИЗДЕЛИЯ МАКФЙ В",
-          "quantity": 0.999,
+          "quantity": 1.0,
           "price": 69.99,
-          "total": 69.9
+          "total": 69.99,
+          "total_raw": 69.9
         },
         {
           "name": "ПЕЧЕНЬЕ ЧОКО БОЙ К/У 45Г",
           "name_raw": "ПЕЧЕНЬЕ ЧОКО БОМ К/У 45Г",
           "quantity": 2.0,
           "price": 44.99,
-          "total": 63.95
+          "total": 89.98,
+          "total_raw": 63.95
         },
         {
           "name": "СГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ",
           "name_raw": "СГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ",
-          "quantity": 0.994,
+          "quantity": 1.0,
           "price": 94.99,
-          "total": 94.39
+          "total": 94.99,
+          "total_raw": 94.39
         },
         {
           "name": "ИСГУРТ ПИТЬЕВОЙ КЛУБНИКА 2",
           "name_raw": "ИСГУРТ ПИТЬЕВОЙ КЛУБНИКА 2",
-          "quantity": 0.995,
+          "quantity": 1.0,
           "price": 94.99,
-          "total": 94.5
+          "total": 94.99,
+          "total_raw": 94.5
         },
         {
           "name": "ХОТСТЕРЫ 250Г. ГОРЯЧАЯ ШТУ",
           "name_raw": "ХОТСТЕРЫ 250Г. ГОРЯЧАЯ ШТУ",
-          "quantity": 0.963,
+          "quantity": 1.0,
           "price": 159.99,
-          "total": 154.1
+          "total": 159.99,
+          "total_raw": 154.1
         },
         {
           "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ 250Г",
           "name_raw": "ЧЕБУПИЦЦА ПЕППЕРОНИ 250Г",
-          "quantity": 0.999,
+          "quantity": 1.0,
           "price": 159.99,
-          "total": 159.89
+          "total": 159.99,
+          "total_raw": 159.89
         },
         {
           "name": "ФЕРШ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ",
@@ -1619,15 +1631,18 @@
         {
           "name": "СНР ТИЛЬЗИТЕР 45 200Г. БЕ",
           "name_raw": "СНР ТИЛЬЗИТЕР 45 200Г. БЕ",
-          "quantity": 0.997,
+          "quantity": 1.0,
           "price": 189.99,
-          "total": 189.4
+          "total": 189.99,
+          "total_raw": 189.4
         }
       ],
-      "receipt_total": null,
-      "calculated_sum": 1575.87,
-      "calculated_diff": null,
-      "calculation_warning": false
+      "receipt_total": 1584.86,
+      "calculated_sum": 1584.86,
+      "calculated_diff": 0.0,
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "035_Monetka_16",
@@ -1654,7 +1669,9 @@
       "receipt_total": 1598.39,
       "calculated_sum": 1598.39,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "036_Monetka_17",
@@ -1695,7 +1712,9 @@
       "receipt_total": 374.97,
       "calculated_sum": 374.97,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "037_Monetka_2",
@@ -1722,7 +1741,9 @@
       "receipt_total": 1379.9,
       "calculated_sum": 1379.9,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "038_Monetka_3",
@@ -1770,7 +1791,9 @@
       "receipt_total": 464.96,
       "calculated_sum": 464.96,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "039_Monetka_4",
@@ -1820,21 +1843,23 @@
       "receipt_total": 309.97,
       "calculated_sum": 309.97,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "040_Monetka_5",
       "baseline_status": "inferred",
       "baseline_sum": 589.04,
-      "status": "inferred",
+      "status": "match",
       "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 6,
-      "items_sum": 589.04,
-      "total_found": null,
+      "items_count": 5,
+      "items_sum": 539.95,
+      "total_found": 539.95,
       "items": [
         {
           "name": "ЙОГУРТ ПИТЬЕОДИ ИРБИТСКИЙ",
@@ -1870,19 +1895,14 @@
           "quantity": 1.0,
           "price": 139.99,
           "total": 139.99
-        },
-        {
-          "name": "ВАПИЧАЯ НАЛОГИ: СУММА В",
-          "name_raw": "ВАПИЧАЯ НАЛОГИ: СУММА В",
-          "quantity": 1.0,
-          "price": 49.09,
-          "total": 49.09
         }
       ],
-      "receipt_total": null,
-      "calculated_sum": 589.04,
-      "calculated_diff": null,
-      "calculation_warning": false
+      "receipt_total": 539.95,
+      "calculated_sum": 539.95,
+      "calculated_diff": 0.0,
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "041_Monetka_6",
@@ -1909,7 +1929,9 @@
       "receipt_total": 260.55,
       "calculated_sum": 260.55,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "042_Monetka_7",
@@ -1921,18 +1943,18 @@
         {
           "index": 1,
           "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ 1.000ШТ.X",
-          "quantity": 0.778,
+          "quantity": 1.0,
           "price": 89.99,
           "total": 69.99,
-          "calculated": 70.01
+          "calculated": 89.99
         },
         {
           "index": 2,
           "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000ШТ.X",
-          "quantity": 0.933,
+          "quantity": 1.0,
           "price": 74.99,
           "total": 69.99,
-          "calculated": 69.97
+          "calculated": 74.99
         },
         {
           "index": 4,
@@ -1978,14 +2000,14 @@
         {
           "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ 1.000ШТ.X",
           "name_raw": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ 1.000ШТ.X",
-          "quantity": 0.778,
+          "quantity": 1.0,
           "price": 89.99,
           "total": 69.99
         },
         {
           "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000ШТ.X",
           "name_raw": "МАКАРОННЫЕ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000ШТ.X",
-          "quantity": 0.933,
+          "quantity": 1.0,
           "price": 74.99,
           "total": 69.99
         },
@@ -2012,9 +2034,11 @@
         }
       ],
       "receipt_total": null,
-      "calculated_sum": 613.23,
+      "calculated_sum": 638.23,
       "calculated_diff": null,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 34.58,
+      "internal_warning": true
     },
     {
       "slug": "043_Monetka_8",
@@ -2101,7 +2125,9 @@
       "receipt_total": 944.93,
       "calculated_sum": 944.93,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "044_Monetka_9",
@@ -2149,7 +2175,9 @@
       "receipt_total": 699.96,
       "calculated_sum": 699.96,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "045_Monetla_18",
@@ -2176,7 +2204,9 @@
       "receipt_total": 1969.76,
       "calculated_sum": 1969.76,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "046_Money_1",
@@ -2203,7 +2233,9 @@
       "receipt_total": 100.0,
       "calculated_sum": 100.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "047_Myasnoy_1",
@@ -2230,7 +2262,9 @@
       "receipt_total": 612.0,
       "calculated_sum": 612.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "048_Perevod_1",
@@ -2257,7 +2291,9 @@
       "receipt_total": 500.0,
       "calculated_sum": 500.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "049_Pyaterochka_1",
@@ -2291,7 +2327,9 @@
       "receipt_total": 439.98,
       "calculated_sum": 439.98,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "050_Sport_1",
@@ -2318,7 +2356,9 @@
       "receipt_total": 24500.0,
       "calculated_sum": 24500.0,
       "calculated_diff": 0.0,
-      "calculation_warning": false
+      "calculation_warning": false,
+      "internal_diff": 0.0,
+      "internal_warning": false
     }
   ]
 }

@@ -3,6 +3,7 @@
 # ============================================================
 # Этап 8.7.1. Использует сохранённые OCR-блоки без PaddleOCR.
 # Исходный аудит не изменяется. Отчёт сохраняется отдельно.
+# v3.9: внутреннее расхождение суммы независимо от наличия ИТОГО.
 # v3.8.1: отдельная диагностика суммы Quantity * UnitPrice как в AFi.
 # ============================================================
 
@@ -85,6 +86,10 @@ def calculation_metrics(items: list, receipt_total: float | None) -> dict:
     # RefreshItemsTotal суммирует без промежуточного округления.
     raw_sum = sum((Decimal(str(item['quantity'])) * Decimal(str(item['price']))
                    for item in items), Decimal('0'))
+    # Старые вызовы метрики могут передавать только quantity и price.
+    raw_items_sum = (sum((Decimal(str(item['total'])) for item in items), Decimal('0'))
+                     if all(item.get('total') is not None for item in items) else None)
+    internal_diff = None if raw_items_sum is None else raw_sum - raw_items_sum
     calculated_sum = raw_sum.quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN)
     diff = None if receipt_total is None else raw_sum - Decimal(str(receipt_total))
     # Та же граница 0.01, что в RefreshAmountMismatch; отдельно от аудита.
@@ -93,7 +98,11 @@ def calculation_metrics(items: list, receipt_total: float | None) -> dict:
             'calculated_sum': float(calculated_sum),
             'calculated_diff': None if diff is None else float(
                 diff.quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN)),
-            'calculation_warning': warning}
+            'calculation_warning': warning,
+            'internal_diff': None if internal_diff is None else float(
+                internal_diff.quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN)),
+            'internal_warning': bool(items) and internal_diff is not None
+            and abs(internal_diff) >= Decimal('0.01')}
 
 
 def run_receipt(audit_dir: Path, baseline: dict, parser) -> dict:
@@ -180,6 +189,10 @@ def main() -> int:
             print(f"  CALCULATION WARNING: receipt={r['receipt_total']:.2f}"
                   f" | items={r['items_sum']:.2f} | calculated={r['calculated_sum']:.2f}"
                   f" | diff={r['calculated_diff']:+.2f}")
+        if r.get('internal_warning'):
+            print(f"  INTERNAL WARNING: items={r['items_sum']:.2f}"
+                  f" | calculated={r['calculated_sum']:.2f}"
+                  f" | diff={r['internal_diff']:+.2f}")
 
     count = len(results)
     old_success = sum(before[s] for s in SUCCESS)
@@ -202,7 +215,9 @@ def main() -> int:
     print(f'Предупреждения расчёта AFi: {len(calculation_warnings)}; '
           f'без распознанного ИТОГО: {len(calculation_unverified)}')
 
-    report = {'count': count, 'calculation_warnings': calculation_warnings,
+    internal_warnings = [r['slug'] for r in results if r.get('internal_warning')]
+    print(f'Предупреждения внутренней суммы: {len(internal_warnings)}')
+    report = {'count': count, 'internal_warnings': internal_warnings, 'calculation_warnings': calculation_warnings,
               'calculation_unverified': calculation_unverified, 'before': dict(before), 'after': dict(after),
               'regressions': regressions, 'improvements': improvements,
               'changed_items': changed, 'changed_statuses': status_changes,

@@ -1,7 +1,12 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.8.1 (декабрь 2026).
+# Версия 3.9.1 (декабрь 2026).
+#   - Распознаём неполную шапку товарной таблицы по сочетанию заголовков.
+# Изменения относительно 3.8.1:
+#   - Сохраняем распознанное количество вместо подгонки по стоимости.
+#   - Сумма безналичной оплаты подтверждается отдельной строкой суммы.
+#   - Коррекция стоимости только при согласованности всего чека.
 #   - Вес/объём упаковки не является ценой товара.
 #   - KX как кг только при арифметическом подтверждении.
 #   - Контекстные исправления названий из тестов телефона.
@@ -22,6 +27,7 @@
 #   - COMMON_BRANDS: добавлено "СМАК" (для будущих fuzzy-случаев)
 # ============================================================
 
+from decimal import Decimal, ROUND_HALF_EVEN
 import difflib
 import json
 import re
@@ -272,6 +278,22 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
 # Определение типа
 # ============================================================
 
+def _is_product_zone_header(text: str) -> bool:
+    upper = normalize_header(text)
+    if any(h in upper for h in PRODUCT_ZONE_HEADERS):
+        return True
+    # Только строка заголовков, не название товара и не денежная строка.
+    # OCR часто смешивает латиницу с кириллицей в ЦЕНА/СТОИМОСТЬ.
+    if re.search(r'\d', upper):
+        return False
+    words = re.findall(r'[А-ЯЁ]+(?:-[А-ЯЁ]+)?', upper)
+    allowed = {'ЦЕНА', 'СТОИМОСТЬ', 'НДС', 'НАС', 'КОЛ-ВО',
+               'КОЛ', 'КОЛИЧЕСТВО', 'СУММА', 'ИТОГО'}
+    return (bool(words) and all(word in allowed for word in words)
+            and 'ЦЕНА' in words
+            and any(word in words for word in ('СТОИМОСТЬ', 'КОЛ-ВО', 'КОЛ', 'КОЛИЧЕСТВО')))
+
+
 def detect_receipt_type(rows: list) -> str:
     text = " ".join(" ".join(item['text'] for item in row) for row in rows)
     upper = normalize_header(text)
@@ -288,7 +310,9 @@ def detect_receipt_type(rows: list) -> str:
         return "fastfood"
     if "ПЕРЕВОД" in upper or "СБП" in upper or "НОМЕР ОПЕРАЦИИ" in upper:
         return "transfer"
-    if any(h in upper for h in PRODUCT_ZONE_HEADERS):
+    if any(h in upper for h in PRODUCT_ZONE_HEADERS) or any(
+            _is_product_zone_header(" ".join(item['text'] for item in row))
+            for row in rows):
         return "products"
     if parse_multiline_tickets(rows):
         return "tickets"
@@ -413,6 +437,36 @@ def _find_payment_total(rows: list, receipt_type: str) -> tuple:
     return candidates[0]
 
 
+# Только однозначная строка безналичной оплаты и повтор той же суммы
+# отдельно перед ней. Не используем налог, скидку или сумму смешанной оплаты.
+_PRODUCT_PAYMENT = re.compile(
+    r'^(?:ОПЛАТА|СГЛАТА)\s*:\s*БЕЗНАЛИЧН[ЫИ]МИ[\s.*:]*'
+    r'(\d+[.,]\d{2})\s*$'
+)
+_STANDALONE_AMOUNT = re.compile(r'^\s*[.*:]*\s*(\d+[.,]\d{2})\s*$')
+
+
+def _confirmed_product_payment(rows: list) -> tuple:
+    lines = _payment_rows(rows)
+    if any(re.search(r'(?<!БЕЗ)\bНАЛИЧН(?:ЫМИ|ЫЕ)\b', normalize_header(line))
+           for line in lines):
+        return None, None, None
+    payments = [(i, m) for i, line in enumerate(lines)
+                if (m := _PRODUCT_PAYMENT.fullmatch(normalize_header(line)))]
+    if len(payments) != 1:
+        return None, None, None
+    i, match = payments[0]
+    amount = float(match.group(1).replace(',', '.'))
+    if amount <= 0:
+        return None, None, None
+    for j in range(i - 1, max(-1, i - 5), -1):
+        standalone = _STANDALONE_AMOUNT.fullmatch(lines[j])
+        if (standalone and float(standalone.group(1).replace(',', '.')) == amount
+                and any("НАЛОГИ" in normalize_header(line) for line in lines[j+1:i])):
+            return amount, lines[i], j
+    return None, None, None
+
+
 def find_total(rows: list) -> tuple:
     best_total = None
     best_row = None
@@ -448,6 +502,9 @@ def find_total(rows: list) -> tuple:
         receipt_type = detect_receipt_type(rows)
         if receipt_type in ("transfer", "terminal"):
             return _find_payment_total(rows, receipt_type)
+        if receipt_type == "products":
+            amount, line, _ = _confirmed_product_payment(rows)
+            return amount, line
 
     return best_total, best_row
 
@@ -559,10 +616,6 @@ def parse_product_row(row_str: str, last_name: str | None = None) -> dict | None
     if len(letters_only) < 2:
         name = "Товар"
 
-    if quantity == 1.0 and total > 0 and price > 0 and abs(total - price) > 0.01:
-        if total < price:
-            quantity = round(total / price, 3)
-
     return {
         "name": fix_name(name),
         "name_raw": name,
@@ -580,13 +633,22 @@ def parse_products(rows: list) -> list:
     items = []
     in_zone = False
     last_name: str | None = None
+    all_explicit = True
+    payment_total, _, payment_boundary = _confirmed_product_payment(rows)
+    if payment_total is not None:
+        authoritative_total, _ = find_total(rows)
+        if authoritative_total != payment_total:
+            payment_total = payment_boundary = None
 
-    for row in rows:
+    for index, row in enumerate(rows):
+        # Подтверждённая отдельная сумма завершает товарную зону.
+        if payment_boundary is not None and index == payment_boundary:
+            break
         row_str = " ".join(item['text'] for item in row)
         upper = normalize_header(row_str)
 
         if not in_zone:
-            if any(h in upper for h in PRODUCT_ZONE_HEADERS):
+            if _is_product_zone_header(row_str):
                 in_zone = True
             continue
 
@@ -595,6 +657,11 @@ def parse_products(rows: list) -> list:
 
         item = parse_product_row(row_str, last_name=last_name)
         if item:
+            qty_match, _ = _purchase_quantity(normalize_ocr(row_str))
+            if (qty_match is None
+                    or sum(bool(m.group("mult")) for m in
+                           _PURCHASE_QTY.finditer(normalize_ocr(row_str))) > 1):
+                all_explicit = False
             items.append(item)
             last_name = None
         else:
@@ -606,6 +673,20 @@ def parse_products(rows: list) -> list:
                     and not is_pure_vat):
                 last_name = clean_edges(row_str)
 
+    # Не подгоняем отдельные строки по разнице с ИТОГО. Если ВСЕ
+    # количества явные и независимо подтверждённая оплата совпадает
+    # с суммой исходных цен * количества, восстанавливаем стоимости.
+    # При неподтверждённой скидке/ошибке оставляем исходный total.
+    if items and all_explicit and payment_total is not None:
+        calculated = [(Decimal(str(i['quantity'])) * Decimal(str(i['price'])))
+                      .quantize(Decimal('0.01'), rounding=ROUND_HALF_EVEN)
+                      for i in items]
+        if (all(i['price'] > 0 for i in items)
+                and sum(calculated) == Decimal(str(payment_total))):
+            for item, amount in zip(items, calculated):
+                if abs(Decimal(str(item['total'])) - amount) > Decimal('0.01'):
+                    item['total_raw'] = item['total']
+                    item['total'] = float(amount)
     return items
 
 
@@ -772,6 +853,10 @@ def aggregate_duplicates(items: list) -> list:
     for item in items:
         key = (item['name'].strip().upper(), round(item['price'], 2))
         if key in agg:
+            if 'total_raw' in agg[key] or 'total_raw' in item:
+                agg[key]['total_raw'] = round(
+                    agg[key].get('total_raw', agg[key]['total'])
+                    + item.get('total_raw', item['total']), 2)
             agg[key]['quantity'] += item['quantity']
             agg[key]['total'] += item['total']
         else:
