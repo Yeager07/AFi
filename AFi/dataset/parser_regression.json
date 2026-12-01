@@ -8,21 +8,26 @@
   },
   "after": {
     "match": 41,
-    "empty": 2,
-    "mismatch": 2,
-    "inferred": 5
+    "inferred": 7,
+    "mismatch": 2
   },
   "regressions": [],
   "improvements": [
+    "005_Bilet_3",
+    "006_Bilet_4",
     "014_Energy_1",
     "048_Perevod_1"
   ],
   "changed_items": [
+    "005_Bilet_3",
+    "006_Bilet_4",
     "014_Energy_1",
     "048_Perevod_1",
     "049_Pyaterochka_1"
   ],
   "changed_statuses": [
+    "005_Bilet_3",
+    "006_Bilet_4",
     "014_Energy_1",
     "048_Perevod_1"
   ],
@@ -130,31 +135,47 @@
       "slug": "005_Bilet_3",
       "baseline_status": "empty",
       "baseline_sum": 0,
-      "status": "empty",
-      "items_equal": true,
+      "status": "inferred",
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
-      "receipt_type": "unknown",
-      "items_count": 0,
-      "items_sum": 0,
+      "receipt_type": "tickets",
+      "items_count": 1,
+      "items_sum": 1800.0,
       "total_found": null,
-      "items": []
+      "items": [
+        {
+          "name": "Билет",
+          "name_raw": "Билет",
+          "quantity": 3.0,
+          "price": 600.0,
+          "total": 1800.0
+        }
+      ]
     },
     {
       "slug": "006_Bilet_4",
       "baseline_status": "empty",
       "baseline_sum": 0,
-      "status": "empty",
-      "items_equal": true,
+      "status": "inferred",
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
-      "receipt_type": "unknown",
-      "items_count": 0,
-      "items_sum": 0,
+      "receipt_type": "tickets",
+      "items_count": 1,
+      "items_sum": 1600.0,
       "total_found": null,
-      "items": []
+      "items": [
+        {
+          "name": "Билет",
+          "name_raw": "Билет",
+          "quantity": 4.0,
+          "price": 400.0,
+          "total": 1600.0
+        }
+      ]
     },
     {
       "slug": "007_Burgerking_1",

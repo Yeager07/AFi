@@ -1,7 +1,14 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.6 (декабрь 2026).
+# Версия 3.7.1 (декабрь 2026).
+# Изменения относительно 3.7:
+#   - Многострочные билеты проверяются до общего маркера ИТОГ.
+#   - Заголовки товарных таблиц сохраняют приоритет.
+# Изменения относительно 3.6:
+#   - Поддержка многострочных билетов с проверкой количества, цены и суммы.
+#   - Определение формата по отдельному названию и строке расчёта.
+#   - Существующий однострочный парсер сохраняет приоритет.
 # Изменения относительно 3.5:
 #   - Поиск суммы перевода по явному маркеру «Сумма перевода».
 #   - Поддержка одобренных оплат в квитанциях банковских терминалов.
@@ -263,6 +270,8 @@ def detect_receipt_type(rows: list) -> str:
         return "transfer"
     if any(h in upper for h in PRODUCT_ZONE_HEADERS):
         return "products"
+    if parse_multiline_tickets(rows):
+        return "tickets"
     if any(m in upper for m in TOTAL_MARKERS):
         return "products"
     if _is_terminal_receipt(rows):
@@ -594,6 +603,69 @@ def parse_tickets(rows: list) -> list:
 
 
 # ============================================================
+# parse_multiline_tickets (v3.7)
+# ============================================================
+
+# Название отдельной строкой: «Билет», «1.Билет», «2. Билет».
+_MULTILINE_TICKET_NAME = re.compile(r'^\s*(?:\d+\.\s*)?БИЛЕТ\s*$', re.IGNORECASE)
+# Строка расчёта: количество × цена, затем напечатанная стоимость.
+# Допускаем OCR-варианты обозначения рублей, но не произвольный текст.
+_MULTILINE_TICKET_CALC = re.compile(
+    r'^\s*(\d+(?:[.,]\d{1,3})?)\s*[XХ×*]\s*'
+    r'(\d+[.,]\d{2})\s+[=≡]?\s*(\d+[.,]\d{2})\s*'
+    r'(?:RUB|[РP][УY][БB6EЕ]|[РP]|₽)?\.?\s*$', re.IGNORECASE
+)
+
+
+def parse_multiline_tickets(rows: list) -> list:
+    items = []
+    pending_name = False
+    awaiting_first_calc = False
+
+    for row in rows:
+        row_str = " ".join(item['text'] for item in row).strip()
+        upper = normalize_header(row_str)
+
+        if _MULTILINE_TICKET_NAME.fullmatch(upper):
+            # Не пропускаем название, за которым так и не нашли расчёт.
+            if awaiting_first_calc:
+                return []
+            pending_name = True
+            awaiting_first_calc = True
+            continue
+
+        if not pending_name:
+            continue
+
+        match = _MULTILINE_TICKET_CALC.fullmatch(normalize_ocr(row_str))
+        if not match:
+            # Любая посторонняя строка завершает непрерывную группу.
+            # Если название осталось без расчёта, не возвращаем частичный результат.
+            if awaiting_first_calc or re.match(r'^\s*\d+(?:[.,]\d+)?\s*[XХ×*]', row_str, re.IGNORECASE):
+                return []
+            pending_name = False
+            continue
+
+        quantity, price, total = (float(value.replace(',', '.')) for value in match.groups())
+        # Билет — штучная позиция. Не угадываем сумму при ошибках OCR.
+        if (quantity <= 0 or not quantity.is_integer() or price <= 0 or total <= 0
+                or abs(quantity * price - total) > 0.01 + 1e-8):
+            return []
+
+        items.append({
+            "name": "Билет",
+            "name_raw": "Билет",
+            "quantity": quantity,
+            "price": price,
+            "total": total,
+        })
+        awaiting_first_calc = False
+        # Следующая соседняя строка расчёта может относиться к тому же названию.
+
+    return [] if awaiting_first_calc else items
+
+
+# ============================================================
 # parse_pharmacy
 # ============================================================
 
@@ -676,6 +748,8 @@ def parse_structured_items(rows: list) -> list:
         items = parse_products(rows)
     elif receipt_type == "tickets":
         items = parse_tickets(rows)
+        if not items:
+            items = parse_multiline_tickets(rows)
     elif receipt_type == "pharmacy":
         items = parse_pharmacy(rows)
     elif receipt_type in ("fastfood", "form"):
