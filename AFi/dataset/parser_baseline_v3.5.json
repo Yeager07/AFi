@@ -1,0 +1,2180 @@
+{
+  "count": 50,
+  "before": {
+    "match": 39,
+    "empty": 4,
+    "mismatch": 2,
+    "inferred": 5
+  },
+  "after": {
+    "match": 39,
+    "empty": 4,
+    "mismatch": 2,
+    "inferred": 5
+  },
+  "regressions": [],
+  "improvements": [],
+  "changed_items": [
+    "049_Pyaterochka_1"
+  ],
+  "changed_statuses": [],
+  "receipts": [
+    {
+      "slug": "001_Apteka_1",
+      "baseline_status": "match",
+      "baseline_sum": 199.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "pharmacy",
+      "items_count": 1,
+      "items_sum": 199.0,
+      "total_found": 199.0,
+      "items": [
+        {
+          "name": "Ибупрофен таб. п/п/о 200мг №20",
+          "name_raw": "Ибупрофен таб. п/п/о 200мг №20",
+          "quantity": 1.0,
+          "price": 199.0,
+          "total": 199.0
+        }
+      ]
+    },
+    {
+      "slug": "002_Apteka_2",
+      "baseline_status": "match",
+      "baseline_sum": 99.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "pharmacy",
+      "items_count": 1,
+      "items_sum": 99.0,
+      "total_found": 99.0,
+      "items": [
+        {
+          "name": "Ватные палочки Soft №200 пластик",
+          "name_raw": "Ватные палочки Soft №200 пластик",
+          "quantity": 1.0,
+          "price": 99.0,
+          "total": 99.0
+        }
+      ]
+    },
+    {
+      "slug": "003_Bilet_1",
+      "baseline_status": "match",
+      "baseline_sum": 10560.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "tickets",
+      "items_count": 2,
+      "items_sum": 10560.0,
+      "total_found": 10560.0,
+      "items": [
+        {
+          "name": "Билет на концерт",
+          "name_raw": "Билет на концерт",
+          "quantity": 6.0,
+          "price": 1600.0,
+          "total": 9600.0
+        },
+        {
+          "name": "Сервисный сбор",
+          "name_raw": "Сервисный сбор",
+          "quantity": 6.0,
+          "price": 160.0,
+          "total": 960.0
+        }
+      ]
+    },
+    {
+      "slug": "004_Bilet_2",
+      "baseline_status": "match",
+      "baseline_sum": 735.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "tickets",
+      "items_count": 1,
+      "items_sum": 735.0,
+      "total_found": 735.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 735.0,
+          "total": 735.0
+        }
+      ]
+    },
+    {
+      "slug": "005_Bilet_3",
+      "baseline_status": "empty",
+      "baseline_sum": 0,
+      "status": "empty",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "unknown",
+      "items_count": 0,
+      "items_sum": 0,
+      "total_found": null,
+      "items": []
+    },
+    {
+      "slug": "006_Bilet_4",
+      "baseline_status": "empty",
+      "baseline_sum": 0,
+      "status": "empty",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "unknown",
+      "items_count": 0,
+      "items_sum": 0,
+      "total_found": null,
+      "items": []
+    },
+    {
+      "slug": "007_Burgerking_1",
+      "baseline_status": "match",
+      "baseline_sum": 1501.95,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "fastfood",
+      "items_count": 1,
+      "items_sum": 1501.95,
+      "total_found": 1501.95,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1501.95,
+          "total": 1501.95
+        }
+      ]
+    },
+    {
+      "slug": "008_Burgerking_2",
+      "baseline_status": "match",
+      "baseline_sum": 1199.94,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "fastfood",
+      "items_count": 1,
+      "items_sum": 1199.94,
+      "total_found": 1199.94,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1199.94,
+          "total": 1199.94
+        }
+      ]
+    },
+    {
+      "slug": "009_Burgerking_3",
+      "baseline_status": "match",
+      "baseline_sum": 1479.95,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "fastfood",
+      "items_count": 1,
+      "items_sum": 1479.95,
+      "total_found": 1479.95,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1479.95,
+          "total": 1479.95
+        }
+      ]
+    },
+    {
+      "slug": "010_Burgerking_4",
+      "baseline_status": "match",
+      "baseline_sum": 1501.95,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "fastfood",
+      "items_count": 1,
+      "items_sum": 1501.95,
+      "total_found": 1501.95,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1501.95,
+          "total": 1501.95
+        }
+      ]
+    },
+    {
+      "slug": "011_Chijik_1",
+      "baseline_status": "match",
+      "baseline_sum": 1361.28,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 1361.28,
+      "total_found": 1361.28,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1361.28,
+          "total": 1361.28
+        }
+      ]
+    },
+    {
+      "slug": "012_Chijik_2",
+      "baseline_status": "mismatch",
+      "baseline_sum": 8988.04,
+      "status": "mismatch",
+      "items_equal": true,
+      "warnings": [
+        {
+          "index": 7,
+          "name": "ПАПА М.СОСИС. ФИР. Вар. КАт.В",
+          "quantity": 450.0,
+          "price": 139.0,
+          "total": 139.0,
+          "calculated": 62550.0
+        },
+        {
+          "index": 8,
+          "name": "ПАПА М. КОЛ6.АРОМ.С ЧЕС.П/К",
+          "quantity": 420.0,
+          "price": 159.0,
+          "total": 159.0,
+          "calculated": 66780.0
+        }
+      ],
+      "baseline_warnings": [
+        {
+          "index": 7,
+          "name": "ПАПА М.СОСИС. ФИР. Вар. КАт.В",
+          "quantity": 450.0,
+          "price": 139.0,
+          "total": 139.0,
+          "calculated": 62550.0
+        },
+        {
+          "index": 8,
+          "name": "ПАПА М. КОЛ6.АРОМ.С ЧЕС.П/К",
+          "quantity": 420.0,
+          "price": 159.0,
+          "total": 159.0,
+          "calculated": 66780.0
+        }
+      ],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 21,
+      "items_sum": 8988.04,
+      "total_found": 2151.04,
+      "items": [
+        {
+          "name": "2127 СВЕТ. СЫР ГОЛЛАНДСКИЙ 45% 1КГ",
+          "name_raw": "2127 СВЕТ. СЫР ГОЛЛАНДСКИЙ 45% 1КГ",
+          "quantity": 0.321,
+          "price": 749.0,
+          "total": 240.43
+        },
+        {
+          "name": "3792 МИОРЕ СОУС ЯПОНСКИЙ СОЕВ.250МЛ",
+          "name_raw": "3792 МИОРЕ СОУС ЯПОНСКИЙ СОЕВ.250МЛ",
+          "quantity": 1.0,
+          "price": 59.0,
+          "total": 59.0
+        },
+        {
+          "name": "2630 ДАН.ПР., ТB.ХР.ШАР. 130Г",
+          "name_raw": "2630 ДАН.ПР., ТB.ХР.ШАР. 130Г",
+          "quantity": 1.0,
+          "price": 53.0,
+          "total": 53.0
+        },
+        {
+          "name": "9934 ДАН.ПР. ТВ.ХР. ШАР. 130Г",
+          "name_raw": "9934 ДАН.ПР. ТВ.ХР. ШАР. 130Г",
+          "quantity": 1.0,
+          "price": 53.0,
+          "total": 53.0
+        },
+        {
+          "name": "9035 ДАН.ПР, ТВ.6Р.ШОК.130Г",
+          "name_raw": "9035 ДАН.ПР, ТВ.6Р.ШОК.130Г",
+          "quantity": 1.0,
+          "price": 53.0,
+          "total": 53.0
+        },
+        {
+          "name": "5560 ДАН. Пр. ТB.6Р.ШОК",
+          "name_raw": "5560 ДАН. Пр. ТB.6Р.ШОК",
+          "quantity": 130.0,
+          "price": 53.0,
+          "total": 6890.0
+        },
+        {
+          "name": "ПАПА М.СОСИС. ФИР. Вар. КАт.В",
+          "name_raw": "ПАПА М.СОСИС. ФИР. Вар. КАт.В",
+          "quantity": 450.0,
+          "price": 139.0,
+          "total": 139.0
+        },
+        {
+          "name": "ПАПА М. КОЛ6.АРОМ.С ЧЕС.П/К",
+          "name_raw": "ПАПА М. КОЛ6.АРОМ.С ЧЕС.П/К",
+          "quantity": 420.0,
+          "price": 159.0,
+          "total": 159.0
+        },
+        {
+          "name": "ЯБЛОКИ ГОЛДЕН 1КГ",
+          "name_raw": "ЯБЛОКИ ГОЛДЕН 1КГ",
+          "quantity": 0.868,
+          "price": 109.0,
+          "total": 94.61
+        },
+        {
+          "name": "ТWIХ Печен. сах.кар.мол. шок.165г",
+          "name_raw": "ТWIХ Печен. сах.кар.мол. шок.165г",
+          "quantity": 1.0,
+          "price": 139.0,
+          "total": 139.0
+        },
+        {
+          "name": "5351 ИНДАНА ПЕРЕЦ КРАСНЫй МОЛОТ. 15Г",
+          "name_raw": "5351 ИНДАНА ПЕРЕЦ КРАСНЫй МОЛОТ. 15Г",
+          "quantity": 1.0,
+          "price": 34.0,
+          "total": 34.0
+        },
+        {
+          "name": "3697 ИНДАНА ПРИПРАВА ХМЕЛИ-СУНЕЛИ15Г",
+          "name_raw": "3697 ИНДАНА ПРИПРАВА ХМЕЛИ-СУНЕЛИ15Г",
+          "quantity": 1.0,
+          "price": 34.0,
+          "total": 34.0
+        },
+        {
+          "name": "1486 индана Приправа д/картофеля 15г",
+          "name_raw": "1486 индана Приправа д/картофеля 15г",
+          "quantity": 1.0,
+          "price": 34.0,
+          "total": 34.0
+        },
+        {
+          "name": "4757 ФООДF. ПРипРаВа для МясА 30Г",
+          "name_raw": "4757 ФООДF. ПРипРаВа для МясА 30Г",
+          "quantity": 1.0,
+          "price": 29.0,
+          "total": 29.0
+        },
+        {
+          "name": "1871 ФООДF.ПРипРаВа для КУР/ИНД. 30Г",
+          "name_raw": "1871 ФООДF.ПРипРаВа для КУР/ИНД. 30Г",
+          "quantity": 1.0,
+          "price": 29.0,
+          "total": 29.0
+        },
+        {
+          "name": "2125 ИНД.ПРИПР. СМЕСЬ ПЕРЦЕВ 15Г",
+          "name_raw": "2125 ИНД.ПРИПР. СМЕСЬ ПЕРЦЕВ 15Г",
+          "quantity": 1.0,
+          "price": 34.0,
+          "total": 34.0
+        },
+        {
+          "name": "ЩЕД.ГОд Кислота Лим. Пищ. МоН.8ОГ",
+          "name_raw": "ЩЕД.ГОд Кислота Лим. Пищ. МоН.8ОГ",
+          "quantity": 1.0,
+          "price": 29.0,
+          "total": 29.0
+        },
+        {
+          "name": "чижик ЗажигалкА Хнов500L",
+          "name_raw": "чижик ЗажигалкА Хнов500L",
+          "quantity": 1.0,
+          "price": 29.0,
+          "total": 29.0
+        },
+        {
+          "name": "8339 МІУТ.СОУС КАВ. ЖГУЧИЙ ЧИЛИ 200Г",
+          "name_raw": "8339 МІУТ.СОУС КАВ. ЖГУЧИЙ ЧИЛИ 200Г",
+          "quantity": 1.0,
+          "price": 59.0,
+          "total": 59.0
+        },
+        {
+          "name": "КONF.ДЕСEРТ МОР.CЫР-СЛ. КР.500г",
+          "name_raw": "КONF.ДЕСEРТ МОР.CЫР-СЛ. КР.500г",
+          "quantity": 1.0,
+          "price": 499.0,
+          "total": 499.0
+        },
+        {
+          "name": "ВЕРНЕР КоЛБ. ШАШ.СВ.К.6 ОХл. 400Г",
+          "name_raw": "ВЕРНЕР КоЛБ. ШАШ.СВ.К.6 ОХл. 400Г",
+          "quantity": 2.0,
+          "price": 149.0,
+          "total": 298.0
+        }
+      ]
+    },
+    {
+      "slug": "013_Chijik_3",
+      "baseline_status": "match",
+      "baseline_sum": 2581.8,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 2581.8,
+      "total_found": 2581.8,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 2581.8,
+          "total": 2581.8
+        }
+      ]
+    },
+    {
+      "slug": "014_Energy_1",
+      "baseline_status": "empty",
+      "baseline_sum": 0,
+      "status": "empty",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "unknown",
+      "items_count": 0,
+      "items_sum": 0,
+      "total_found": null,
+      "items": []
+    },
+    {
+      "slug": "015_Faberlik_1",
+      "baseline_status": "match",
+      "baseline_sum": 2072.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "form",
+      "items_count": 1,
+      "items_sum": 2072.0,
+      "total_found": 2072.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 2072.0,
+          "total": 2072.0
+        }
+      ]
+    },
+    {
+      "slug": "016_Faberlik_2",
+      "baseline_status": "match",
+      "baseline_sum": 989.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "form",
+      "items_count": 1,
+      "items_sum": 989.0,
+      "total_found": 989.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 989.0,
+          "total": 989.0
+        }
+      ]
+    },
+    {
+      "slug": "017_Jiznmart_1",
+      "baseline_status": "match",
+      "baseline_sum": 297.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 297.0,
+      "total_found": 297.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 297.0,
+          "total": 297.0
+        }
+      ]
+    },
+    {
+      "slug": "018_Jiznmart_2",
+      "baseline_status": "match",
+      "baseline_sum": 308.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 308.0,
+      "total_found": 308.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 308.0,
+          "total": 308.0
+        }
+      ]
+    },
+    {
+      "slug": "019_Jiznmart_3",
+      "baseline_status": "match",
+      "baseline_sum": 34.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 34.0,
+      "total_found": 34.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 34.0,
+          "total": 34.0
+        }
+      ]
+    },
+    {
+      "slug": "020_Jiznmart_4",
+      "baseline_status": "match",
+      "baseline_sum": 246.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 246.0,
+      "total_found": 246.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 246.0,
+          "total": 246.0
+        }
+      ]
+    },
+    {
+      "slug": "021_Kb_1",
+      "baseline_status": "match",
+      "baseline_sum": 374.76,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 374.76,
+      "total_found": 374.76,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 374.76,
+          "total": 374.76
+        }
+      ]
+    },
+    {
+      "slug": "022_Kirovskiy_1",
+      "baseline_status": "match",
+      "baseline_sum": 539.96,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 539.96,
+      "total_found": 539.96,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 539.96,
+          "total": 539.96
+        }
+      ]
+    },
+    {
+      "slug": "023_Kirovskiy_2",
+      "baseline_status": "match",
+      "baseline_sum": 622.95,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 622.95,
+      "total_found": 622.95,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 622.95,
+          "total": 622.95
+        }
+      ]
+    },
+    {
+      "slug": "024_Magnit_1",
+      "baseline_status": "inferred",
+      "baseline_sum": 729.99,
+      "status": "inferred",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 729.99,
+      "total_found": null,
+      "items": [
+        {
+          "name": "МИRЕ! ТОРТ ПЛОМБИРНЫЙ 0,75КГ КОРРЕКССХЛЕБПРОМ",
+          "name_raw": "МИRЕ! ТОРТ ПЛОМБИРНЫЙ 0,75КГ КОРРЕКССХЛЕБПРОМ",
+          "quantity": 1.0,
+          "price": 729.99,
+          "total": 729.99
+        }
+      ]
+    },
+    {
+      "slug": "025_Magnit_2",
+      "baseline_status": "match",
+      "baseline_sum": 136.99,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 136.99,
+      "total_found": 136.99,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 136.99,
+          "total": 136.99
+        }
+      ]
+    },
+    {
+      "slug": "026_Mcosmetik_1",
+      "baseline_status": "match",
+      "baseline_sum": 869.95,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 5,
+      "items_sum": 869.95,
+      "total_found": 869.95,
+      "items": [
+        {
+          "name": "BELLE PAPIELLE Полотенца бумажные 3Cn",
+          "name_raw": "BELLE PAPIELLE Полотенца бумажные 3Cn",
+          "quantity": 1.0,
+          "price": 109.99,
+          "total": 109.99
+        },
+        {
+          "name": "ZEMMA Deluxe Т/6yмагa Персиковая",
+          "name_raw": "ZEMMA Deluxe Т/6yмагa Персиковая",
+          "quantity": 1.0,
+          "price": 229.99,
+          "total": 229.99
+        },
+        {
+          "name": "5005 MON RULON Туалет 6yM влажная 80 CAB",
+          "name_raw": "5005 MON RULON Туалет 6yM влажная 80 CAB",
+          "quantity": 1.0,
+          "price": 189.99,
+          "total": 189.99
+        },
+        {
+          "name": "2483 BIOMED 3y6Ha9 наста отбеливание C",
+          "name_raw": "2483 BIOMED 3y6Ha9 наста отбеливание C",
+          "quantity": 1.0,
+          "price": 154.99,
+          "total": 154.99
+        },
+        {
+          "name": "SPLAT Professional Whitening а з/щетка жесткая",
+          "name_raw": "SPLAT Professional Whitening а з/щетка жесткая",
+          "quantity": 1.0,
+          "price": 184.99,
+          "total": 184.99
+        }
+      ]
+    },
+    {
+      "slug": "027_Mcosmetik_2",
+      "baseline_status": "match",
+      "baseline_sum": 839.04,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 5,
+      "items_sum": 839.04,
+      "total_found": 839.04,
+      "items": [
+        {
+          "name": "МАГНИТ Губки для пОсУды УнивеРс 10шТ: 6",
+          "name_raw": "МАГНИТ Губки для пОсУды УнивеРс 10шТ: 6",
+          "quantity": 1.0,
+          "price": 111.99,
+          "total": 111.99
+        },
+        {
+          "name": "BIG CITY LIFE Салфетка вискозная фламенко 5шт",
+          "name_raw": "BIG CITY LIFE Салфетка вискозная фламенко 5шт",
+          "quantity": 1.0,
+          "price": 159.99,
+          "total": 159.99
+        },
+        {
+          "name": "ELSEVE шампунь Гиалурон филлер 400мл:6",
+          "name_raw": "ELSEVE шампунь Гиалурон филлер 400мл:6",
+          "quantity": 1.0,
+          "price": 349.99,
+          "total": 349.99
+        },
+        {
+          "name": "МАГНИТ МешКИ Д/МУС 35л З0шТ ЗАВ пРСРосСИЯ>: 20",
+          "name_raw": "МАГНИТМ МешКИ Д/МУС 35л З0шТ ЗАВ пРСРосСИЯ>: 20",
+          "quantity": 1.0,
+          "price": 105.08,
+          "total": 105.08
+        },
+        {
+          "name": "COLGATE Зубная щетка №е0:6/72",
+          "name_raw": "COLGATE Зубная щетка №е0:6/72",
+          "quantity": 1.0,
+          "price": 111.99,
+          "total": 111.99
+        }
+      ]
+    },
+    {
+      "slug": "028_Monetka_1",
+      "baseline_status": "match",
+      "baseline_sum": 1995.34,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [
+        {
+          "index": 2,
+          "name": "ПЕЧЕНЬЕ ЧОКО БОМ К/У . 2.000T.",
+          "quantity": 45.0,
+          "price": 44.99,
+          "total": 89.98,
+          "calculated": 2024.55
+        },
+        {
+          "index": 4,
+          "name": "ГРУДКА ЦИПЛЕНКА-БРОИЛЕРА О О.",
+          "quantity": 954.0,
+          "price": 339.99,
+          "total": 324.35,
+          "calculated": 324350.46
+        },
+        {
+          "index": 7,
+          "name": "БАНАНЫ ЗКВАДОР. КГ BKG",
+          "quantity": 1.0,
+          "price": 139.99,
+          "total": 176.11,
+          "calculated": 139.99
+        },
+        {
+          "index": 9,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 259.98,
+          "calculated": 36397.2
+        },
+        {
+          "index": 10,
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99,
+          "calculated": 39997.5
+        },
+        {
+          "index": 11,
+          "name": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ 1.000UT.",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99,
+          "calculated": 39997.5
+        }
+      ],
+      "baseline_warnings": [
+        {
+          "index": 2,
+          "name": "ПЕЧЕНЬЕ ЧОКО БОМ К/У . 2.000T.",
+          "quantity": 45.0,
+          "price": 44.99,
+          "total": 89.98,
+          "calculated": 2024.55
+        },
+        {
+          "index": 4,
+          "name": "ГРУДКА ЦИПЛЕНКА-БРОИЛЕРА О О.",
+          "quantity": 954.0,
+          "price": 339.99,
+          "total": 324.35,
+          "calculated": 324350.46
+        },
+        {
+          "index": 7,
+          "name": "БАНАНЫ ЗКВАДОР. КГ BKG",
+          "quantity": 1.0,
+          "price": 139.99,
+          "total": 176.11,
+          "calculated": 139.99
+        },
+        {
+          "index": 9,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 259.98,
+          "calculated": 36397.2
+        },
+        {
+          "index": 10,
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99,
+          "calculated": 39997.5
+        },
+        {
+          "index": 11,
+          "name": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ 1.000UT.",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99,
+          "calculated": 39997.5
+        }
+      ],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 12,
+      "items_sum": 1995.34,
+      "total_found": 1995.34,
+      "items": [
+        {
+          "name": "ЯЙЦО КУРИНОЕ С1/СО УПАК. 1 НДСТ0 1 1.000UT.",
+          "name_raw": "ЯЙЦО КУРИНОЕ С1/СО УПАК. 1 НДСТ0 1 1.000UT.",
+          "quantity": 1.0,
+          "price": 129.99,
+          "total": 129.99
+        },
+        {
+          "name": "ПЕЧЕНЬЕ ЧОКО БОМ К/У . 2.000T.",
+          "name_raw": "ПЕЧЕНЬЕ ЧОКО БОМ К/У . 2.000T.",
+          "quantity": 45.0,
+          "price": 44.99,
+          "total": 89.98
+        },
+        {
+          "name": "LOUE IS OCBEXANUME KONOETH OUT.",
+          "name_raw": "LOUE IS OCBEXANUME KONOETH OUT.",
+          "quantity": 1.0,
+          "price": 99.99,
+          "total": 99.99
+        },
+        {
+          "name": "ГРУДКА ЦИПЛЕНКА-БРОИЛЕРА О О.",
+          "name_raw": "ГРУДКА ЦИПЛЕНКА-БРОИЛЕРА О О.",
+          "quantity": 954.0,
+          "price": 339.99,
+          "total": 324.35
+        },
+        {
+          "name": "МОЛОКО ПИТЬЕВОЕ ПАСТЕРИЗОВ В 1.О0ООИТ.",
+          "name_raw": "МОЛОКО ПИТЬЕВОЕ ПАСТЕРИЗОВ В 1.О0ООИТ.",
+          "quantity": 1.0,
+          "price": 104.99,
+          "total": 104.99
+        },
+        {
+          "name": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000T.",
+          "name_raw": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000T.",
+          "quantity": 1.0,
+          "price": 74.99,
+          "total": 74.99
+        },
+        {
+          "name": "БАНАНЫ ЗКВАДОР. КГ BKG",
+          "name_raw": "БАНАНИ ЗКВАДОР. КГ BKG",
+          "quantity": 1.0,
+          "price": 139.99,
+          "total": 176.11
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОЙ ПЕЧЕНАЯ ГР 1.000UT.",
+          "name_raw": "ЙОГУРТ ПИТЬЕВОЙ ПЕЧЕНАЯ ГР 1.000UT.",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "name_raw": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 259.98
+        },
+        {
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "name_raw": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99
+        },
+        {
+          "name": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ 1.000UT.",
+          "name_raw": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ 1.000UT.",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99
+        },
+        {
+          "name": "ХИНКAЛИ ВЕЛИКОСОЧНЫЕ КЛАСС 1.000UT.",
+          "name_raw": "ХИНКAЛИ ВЕЛИКОСОЧНЫЕ КЛАСС 1.000UT.",
+          "quantity": 1.0,
+          "price": 319.99,
+          "total": 319.99
+        }
+      ]
+    },
+    {
+      "slug": "029_Monetka_10",
+      "baseline_status": "inferred",
+      "baseline_sum": 9.18,
+      "status": "inferred",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 9.18,
+      "total_found": null,
+      "items": [
+        {
+          "name": "ЕКПЮЧАЯ НАЛОГИ: СУММА Е",
+          "name_raw": "ЕКПЮЧАЯ НАЛОГИ: СУММА Е",
+          "quantity": 1.0,
+          "price": 9.18,
+          "total": 9.18
+        }
+      ]
+    },
+    {
+      "slug": "030_Monetka_11",
+      "baseline_status": "match",
+      "baseline_sum": 1424.89,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [
+        {
+          "index": 9,
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99,
+          "calculated": 39997.5
+        },
+        {
+          "index": 10,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 259.98,
+          "calculated": 36397.2
+        }
+      ],
+      "baseline_warnings": [
+        {
+          "index": 9,
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99,
+          "calculated": 39997.5
+        },
+        {
+          "index": 10,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 259.98,
+          "calculated": 36397.2
+        }
+      ],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 10,
+      "items_sum": 1424.89,
+      "total_found": 1424.89,
+      "items": [
+        {
+          "name": "КЕТЧУП ХАЙНЦ ТОМАТНЫЙ Д/П 1.000UT.X",
+          "name_raw": "КЕТЧУП ХАЙНЦ ТОМАТНЫЙ Д/П 1.000UT.X",
+          "quantity": 1.0,
+          "price": 179.99,
+          "total": 179.99
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОЙ ПЕЧЕНАЯ ГР",
+          "name_raw": "НОГУРТ ПИТЬЕВОЙ ПЕЧЕНАЯ ГР",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОЙ ЧЕРНАЯ СМО",
+          "name_raw": "ИОГУРТ ПИТЬЕВОЙ ЧЕРНАЯ СМО",
+          "quantity": 1.0,
+          "price": 99.99,
+          "total": 99.99
+        },
+        {
+          "name": "МИНИ-КЕКСЫ ЮБИЛЕЙНОЕ С КУС",
+          "name_raw": "МИНИ-КЕКСЫ ЮБИЛЕЙНОЕ С КУС",
+          "quantity": 1.0,
+          "price": 139.99,
+          "total": 139.99
+        },
+        {
+          "name": "САХАР ПЕСОК ФАС .",
+          "name_raw": "АХАР ПЕСОК ФАС .",
+          "quantity": 1.0,
+          "price": 64.99,
+          "total": 64.99
+        },
+        {
+          "name": "БАТОН ПОДМОСКОВНЫЙ НАРЕЗКА",
+          "name_raw": "БАТОН ПОДМОСКОВНЫЙ НАРЕЗКА",
+          "quantity": 1.0,
+          "price": 54.99,
+          "total": 54.99
+        },
+        {
+          "name": "МАЙОНЕЗ ЕЖК ПРОВАНСАЛЬ УРА",
+          "name_raw": "МАЙОНЕЗ ЕЖК ПРОВАНСАЛЬ УРА",
+          "quantity": 1.0,
+          "price": 119.99,
+          "total": 119.99
+        },
+        {
+          "name": "ЧЕБУПИЦЦА КУРОЧКА ПО-ИТАЛЬ",
+          "name_raw": "ЧЕБУПИЦЦА КУРОЧКА ПО-ИТАЛЬ",
+          "quantity": 1.0,
+          "price": 249.99,
+          "total": 249.99
+        },
+        {
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "name_raw": "ЧЕБУЛИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.99
+        },
+        {
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "name_raw": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 259.98
+        }
+      ]
+    },
+    {
+      "slug": "031_Monetka_12",
+      "baseline_status": "match",
+      "baseline_sum": 1715.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 1715.0,
+      "total_found": 1715.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1715.0,
+          "total": 1715.0
+        }
+      ]
+    },
+    {
+      "slug": "032_Monetka_13",
+      "baseline_status": "mismatch",
+      "baseline_sum": 1.0,
+      "status": "mismatch",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 1.0,
+      "total_found": 89.99,
+      "items": [
+        {
+          "name": "ЭНЕРГЕТИЧЕСКИЙ НАПИТОК ТОРН",
+          "name_raw": "ЭНЕРГЕТИЧЕСКИЙ НАПИТОК ТОРН",
+          "quantity": 1.0,
+          "price": 1.0,
+          "total": 1.0
+        }
+      ]
+    },
+    {
+      "slug": "033_Monetka_14",
+      "baseline_status": "match",
+      "baseline_sum": 319.98,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 2,
+      "items_sum": 319.98,
+      "total_found": 319.98,
+      "items": [
+        {
+          "name": "СЕЛЬДЬ ФИЛЕ-КУСОЧКИ В МАСЛ",
+          "name_raw": "СЕЛЬДЬ ФИЛЕ-КУСОЧКИ В МАСЛ",
+          "quantity": 1.0,
+          "price": 119.99,
+          "total": 119.99
+        },
+        {
+          "name": "Товар",
+          "name_raw": "Товар",
+          "quantity": 1.0,
+          "price": 199.99,
+          "total": 199.99
+        }
+      ]
+    },
+    {
+      "slug": "034_Monetka_15",
+      "baseline_status": "inferred",
+      "baseline_sum": 1549.87,
+      "status": "inferred",
+      "items_equal": true,
+      "warnings": [
+        {
+          "index": 1,
+          "name": "ПЕВРОВЫЙ ЛИСТ ПП . ПРИ",
+          "quantity": 10.0,
+          "price": 49.99,
+          "total": 49.99,
+          "calculated": 499.9
+        },
+        {
+          "index": 3,
+          "name": "ПЕЧЕНЬЕ ПОСИДЕЛКМНО ОВСЯНО 1.000ШГ.",
+          "quantity": 0.993,
+          "price": 89.99,
+          "total": 89.39,
+          "calculated": 89.36
+        },
+        {
+          "index": 5,
+          "name": "МЕКАРОННИЕ ИЗДЕЛИЯ МАКФЙ В",
+          "quantity": 0.999,
+          "price": 69.99,
+          "total": 69.9,
+          "calculated": 69.92
+        },
+        {
+          "index": 6,
+          "name": "ПЕЧЕНЬЕ ЧОКО БОМ К/У .",
+          "quantity": 45.0,
+          "price": 44.99,
+          "total": 63.95,
+          "calculated": 2024.55
+        },
+        {
+          "index": 7,
+          "name": "СГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ",
+          "quantity": 0.994,
+          "price": 94.99,
+          "total": 94.39,
+          "calculated": 94.42
+        },
+        {
+          "index": 8,
+          "name": "ИСГУРТ ПИТЬЕВОЙ КЛУБНИКА 2",
+          "quantity": 0.995,
+          "price": 94.99,
+          "total": 94.5,
+          "calculated": 94.52
+        },
+        {
+          "index": 9,
+          "name": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 154.1,
+          "calculated": 39997.5
+        },
+        {
+          "index": 10,
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.89,
+          "calculated": 39997.5
+        },
+        {
+          "index": 13,
+          "name": "СНР ТИЛЬЗИТЕР 45 . БЕ",
+          "quantity": 200.0,
+          "price": 189.99,
+          "total": 189.4,
+          "calculated": 37998.0
+        }
+      ],
+      "baseline_warnings": [
+        {
+          "index": 1,
+          "name": "ПЕВРОВЫЙ ЛИСТ ПП . ПРИ",
+          "quantity": 10.0,
+          "price": 49.99,
+          "total": 49.99,
+          "calculated": 499.9
+        },
+        {
+          "index": 3,
+          "name": "ПЕЧЕНЬЕ ПОСИДЕЛКМНО ОВСЯНО 1.000ШГ.",
+          "quantity": 0.993,
+          "price": 89.99,
+          "total": 89.39,
+          "calculated": 89.36
+        },
+        {
+          "index": 5,
+          "name": "МЕКАРОННИЕ ИЗДЕЛИЯ МАКФЙ В",
+          "quantity": 0.999,
+          "price": 69.99,
+          "total": 69.9,
+          "calculated": 69.92
+        },
+        {
+          "index": 6,
+          "name": "ПЕЧЕНЬЕ ЧОКО БОМ К/У .",
+          "quantity": 45.0,
+          "price": 44.99,
+          "total": 63.95,
+          "calculated": 2024.55
+        },
+        {
+          "index": 7,
+          "name": "СГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ",
+          "quantity": 0.994,
+          "price": 94.99,
+          "total": 94.39,
+          "calculated": 94.42
+        },
+        {
+          "index": 8,
+          "name": "ИСГУРТ ПИТЬЕВОЙ КЛУБНИКА 2",
+          "quantity": 0.995,
+          "price": 94.99,
+          "total": 94.5,
+          "calculated": 94.52
+        },
+        {
+          "index": 9,
+          "name": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 154.1,
+          "calculated": 39997.5
+        },
+        {
+          "index": 10,
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.89,
+          "calculated": 39997.5
+        },
+        {
+          "index": 13,
+          "name": "СНР ТИЛЬЗИТЕР 45 . БЕ",
+          "quantity": 200.0,
+          "price": 189.99,
+          "total": 189.4,
+          "calculated": 37998.0
+        }
+      ],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 13,
+      "items_sum": 1549.87,
+      "total_found": null,
+      "items": [
+        {
+          "name": "ПЕВРОВЫЙ ЛИСТ ПП . ПРИ",
+          "name_raw": "ПЕВРОВЫЙ ЛИСТ ПП . ПРИ",
+          "quantity": 10.0,
+          "price": 49.99,
+          "total": 49.99
+        },
+        {
+          "name": "МЕРМЕЛАД ЧУПА ЧУПС РОЛПСИ",
+          "name_raw": "МЕРМЕЛАД ЧУПА ЧУПС РОЛПСИ",
+          "quantity": 1.0,
+          "price": 139.99,
+          "total": 139.99
+        },
+        {
+          "name": "ПЕЧЕНЬЕ ПОСИДЕЛКМНО ОВСЯНО 1.000ШГ.",
+          "name_raw": "ПЕЧЕНЬЕ ПОСИДЕЛКМНО ОВСЯНО 1.000ШГ.",
+          "quantity": 0.993,
+          "price": 89.99,
+          "total": 89.39
+        },
+        {
+          "name": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П",
+          "name_raw": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П",
+          "quantity": 0.992,
+          "price": 74.99,
+          "total": 74.39
+        },
+        {
+          "name": "МЕКАРОННИЕ ИЗДЕЛИЯ МАКФЙ В",
+          "name_raw": "МЕКАРОННИЕ ИЗДЕЛИЯ МАКФЙ В",
+          "quantity": 0.999,
+          "price": 69.99,
+          "total": 69.9
+        },
+        {
+          "name": "ПЕЧЕНЬЕ ЧОКО БОМ К/У .",
+          "name_raw": "ПЕЧЕНЬЕ ЧОКО БОМ К/У .",
+          "quantity": 45.0,
+          "price": 44.99,
+          "total": 63.95
+        },
+        {
+          "name": "СГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ",
+          "name_raw": "СГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ",
+          "quantity": 0.994,
+          "price": 94.99,
+          "total": 94.39
+        },
+        {
+          "name": "ИСГУРТ ПИТЬЕВОЙ КЛУБНИКА 2",
+          "name_raw": "ИСГУРТ ПИТЬЕВОЙ КЛУБНИКА 2",
+          "quantity": 0.995,
+          "price": 94.99,
+          "total": 94.5
+        },
+        {
+          "name": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ",
+          "name_raw": "ХОТСТЕРЫ . ГОРЯЧАЯ ШТУ",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 154.1
+        },
+        {
+          "name": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "name_raw": "ЧЕБУПИЦЦА ПЕППЕРОНИ .",
+          "quantity": 250.0,
+          "price": 159.99,
+          "total": 159.89
+        },
+        {
+          "name": "ФЕРШ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ",
+          "name_raw": "ФЕРШ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ",
+          "quantity": 1.0,
+          "price": 199.99,
+          "total": 199.99
+        },
+        {
+          "name": "СОСИСКИ ПОДКОПЧЕННЫЕ С БЕК",
+          "name_raw": "СОСИСКИ ПОДКОПЧЕННЫЕ С БЕК",
+          "quantity": 1.0,
+          "price": 169.99,
+          "total": 169.99
+        },
+        {
+          "name": "СНР ТИЛЬЗИТЕР 45 . БЕ",
+          "name_raw": "СНР ТИЛЬЗИТЕР 45 . БЕ",
+          "quantity": 200.0,
+          "price": 189.99,
+          "total": 189.4
+        }
+      ]
+    },
+    {
+      "slug": "035_Monetka_16",
+      "baseline_status": "match",
+      "baseline_sum": 1598.39,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 1598.39,
+      "total_found": 1598.39,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1598.39,
+          "total": 1598.39
+        }
+      ]
+    },
+    {
+      "slug": "036_Monetka_17",
+      "baseline_status": "match",
+      "baseline_sum": 374.97,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 3,
+      "items_sum": 374.97,
+      "total_found": 374.97,
+      "items": [
+        {
+          "name": "3НЕРГЕТИЧЕСКИЙ НAПИТОK АДР",
+          "name_raw": "3НЕРГЕТИЧЕСКИЙ НAПИТОK АДР",
+          "quantity": 1.0,
+          "price": 99.99,
+          "total": 99.99
+        },
+        {
+          "name": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "name_raw": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "quantity": 1.0,
+          "price": 74.99,
+          "total": 74.99
+        },
+        {
+          "name": "ФАРИ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ",
+          "name_raw": "ФАРИ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ",
+          "quantity": 1.0,
+          "price": 199.99,
+          "total": 199.99
+        }
+      ]
+    },
+    {
+      "slug": "037_Monetka_2",
+      "baseline_status": "match",
+      "baseline_sum": 1379.9,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 1379.9,
+      "total_found": 1379.9,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1379.9,
+          "total": 1379.9
+        }
+      ]
+    },
+    {
+      "slug": "038_Monetka_3",
+      "baseline_status": "match",
+      "baseline_sum": 464.96,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 4,
+      "items_sum": 464.96,
+      "total_found": 464.96,
+      "items": [
+        {
+          "name": "ЧАЙ ВЕРНЫЙ КЕРТИС БЛЮ БЕРР",
+          "name_raw": "ЧАЙ ЧЕРНЫЙ КЕРТИС БЛЮ БЕРР",
+          "quantity": 1.0,
+          "price": 89.99,
+          "total": 89.99
+        },
+        {
+          "name": "ЧАЙ ВЕРНЫЙ ГРИНФИЛД САММА",
+          "name_raw": "ЧАЙ ЧЕРНЫЙ ГРИНФИЛД САММА",
+          "quantity": 1.0,
+          "price": 99.99,
+          "total": 99.99
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОЙ ЧЕРНИКА 2,",
+          "name_raw": "ИОГУРТ ПИТЬЕВОЙ ЧЕРНИКА 2,",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "ПИРОЖНОЕ Е БИСКВИТНОЕ МИЛКА",
+          "name_raw": "ПИРОЖНОЕ Е БИСКВИТНОЕ МИЛКА",
+          "quantity": 1.0,
+          "price": 179.99,
+          "total": 179.99
+        }
+      ]
+    },
+    {
+      "slug": "039_Monetka_4",
+      "baseline_status": "match",
+      "baseline_sum": 309.97,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [
+        {
+          "index": 2,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 129.99,
+          "calculated": 36397.2
+        }
+      ],
+      "baseline_warnings": [
+        {
+          "index": 2,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 129.99,
+          "calculated": 36397.2
+        }
+      ],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 3,
+      "items_sum": 309.97,
+      "total_found": 309.97,
+      "items": [
+        {
+          "name": "МОЛОКО ПИТЬЕВОЕ ПАСТЕРИЗОВ",
+          "name_raw": "МОЛОКО ПИТЬЕВОЕ ПАСТЕРИЗОВ",
+          "quantity": 1.0,
+          "price": 104.99,
+          "total": 104.99
+        },
+        {
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "name_raw": "СOСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 129.99
+        },
+        {
+          "name": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "name_raw": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "quantity": 1.0,
+          "price": 74.99,
+          "total": 74.99
+        }
+      ]
+    },
+    {
+      "slug": "040_Monetka_5",
+      "baseline_status": "inferred",
+      "baseline_sum": 589.04,
+      "status": "inferred",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 6,
+      "items_sum": 589.04,
+      "total_found": null,
+      "items": [
+        {
+          "name": "ЙОГУРТ ПИТЬЕОДИ ИРБИТСКИЙ 1.000T.",
+          "name_raw": "МОГУРТ ПИТЬЕОДИ ИРБИТСКИЙ 1.000T.",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "МИНИ КРУАССАНЫ С КРЕМОМ ВА НАСТО 1.000UT.",
+          "name_raw": "МИНИ КРУАССАНЫ С КРЕМОМ ВА НАСТО 1.000UT.",
+          "quantity": 1.0,
+          "price": 159.99,
+          "total": 159.99
+        },
+        {
+          "name": "БАТОН МОЛОЧНЫЙ НАРЕЗКЯ П/П НАСТ0В 1.000UT.X",
+          "name_raw": "ЬАТОН МОЛОЧНЫЙ НАРЕЗКЯ П/П НАСТ0В 1.000UT.X",
+          "quantity": 1.0,
+          "price": 74.99,
+          "total": 74.99
+        },
+        {
+          "name": "МАКАРОНННЕ ИЗДЕРИЯ МАКОЙ В В 1.000UT.",
+          "name_raw": "МАКАРОНННЕ ИЗДЕРИЯ МАКОЙ В В 1.000UT.",
+          "quantity": 1.0,
+          "price": 69.99,
+          "total": 69.99
+        },
+        {
+          "name": "ЯЦО КУРИНОЕ СТ/СО УПАК. 1 НДСТ08 1.000UT.",
+          "name_raw": "ЯЦО КУРИНОЕ СТ/СО УПАК. 1 НДСТ08 1.000UT.",
+          "quantity": 1.0,
+          "price": 139.99,
+          "total": 139.99
+        },
+        {
+          "name": "ВАПИЧАЯ НАЛОГИ: СУММА В",
+          "name_raw": "ВАПИЧАЯ НАЛОГИ: СУММА В",
+          "quantity": 1.0,
+          "price": 49.09,
+          "total": 49.09
+        }
+      ]
+    },
+    {
+      "slug": "041_Monetka_6",
+      "baseline_status": "match",
+      "baseline_sum": 260.55,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 260.55,
+      "total_found": 260.55,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 260.55,
+          "total": 260.55
+        }
+      ]
+    },
+    {
+      "slug": "042_Monetka_7",
+      "baseline_status": "inferred",
+      "baseline_sum": 603.65,
+      "status": "inferred",
+      "items_equal": true,
+      "warnings": [
+        {
+          "index": 1,
+          "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ X",
+          "quantity": 0.778,
+          "price": 89.99,
+          "total": 69.99,
+          "calculated": 70.01
+        },
+        {
+          "index": 2,
+          "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П X 1.000UT.X",
+          "quantity": 0.933,
+          "price": 74.99,
+          "total": 69.99,
+          "calculated": 69.97
+        },
+        {
+          "index": 4,
+          "name": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ ЯБЛОКИ ГОЛДЕН, КГ 1.000UT.X",
+          "quantity": 0.958,
+          "price": 159.99,
+          "total": 143.69,
+          "calculated": 153.27
+        }
+      ],
+      "baseline_warnings": [
+        {
+          "index": 1,
+          "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ X",
+          "quantity": 0.778,
+          "price": 89.99,
+          "total": 69.99,
+          "calculated": 70.01
+        },
+        {
+          "index": 2,
+          "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П X 1.000UT.X",
+          "quantity": 0.933,
+          "price": 74.99,
+          "total": 69.99,
+          "calculated": 69.97
+        },
+        {
+          "index": 4,
+          "name": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ ЯБЛОКИ ГОЛДЕН, КГ 1.000UT.X",
+          "quantity": 0.958,
+          "price": 159.99,
+          "total": 143.69,
+          "calculated": 153.27
+        }
+      ],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 5,
+      "items_sum": 603.65,
+      "total_found": null,
+      "items": [
+        {
+          "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ X",
+          "name_raw": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ X",
+          "quantity": 0.778,
+          "price": 89.99,
+          "total": 69.99
+        },
+        {
+          "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П X 1.000UT.X",
+          "name_raw": "МАКАРОННЫЕ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П X 1.000UT.X",
+          "quantity": 0.933,
+          "price": 74.99,
+          "total": 69.99
+        },
+        {
+          "name": "ЯИЦО КУРИНОЕ С1/СО УПАК. 1",
+          "name_raw": "ЯИЦО КУРИНОЕ С1/СО УПАК. 1",
+          "quantity": 1.0,
+          "price": 119.99,
+          "total": 119.99
+        },
+        {
+          "name": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ ЯБЛОКИ ГОЛДЕН, КГ 1.000UT.X",
+          "name_raw": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ ЯБЛОКО ГОЛДЕН, КГ 1.000UT.X",
+          "quantity": 0.958,
+          "price": 159.99,
+          "total": 143.69
+        },
+        {
+          "name": "ФАРИ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ Е",
+          "name_raw": "ФАРИ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ Е",
+          "quantity": 1.0,
+          "price": 199.99,
+          "total": 199.99
+        }
+      ]
+    },
+    {
+      "slug": "043_Monetka_8",
+      "baseline_status": "match",
+      "baseline_sum": 944.93,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [
+        {
+          "index": 2,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 129.99,
+          "calculated": 36397.2
+        },
+        {
+          "index": 3,
+          "name": "СИР ТИЛЬЗИТЕР 458 . БЕ",
+          "quantity": 400.0,
+          "price": 349.99,
+          "total": 349.99,
+          "calculated": 139996.0
+        },
+        {
+          "index": 6,
+          "name": "ОНИГИРИ ФИЛАДЕЛЬФИЯ УП 120 2.О",
+          "quantity": 0.0,
+          "price": 99.99,
+          "total": 199.98,
+          "calculated": 0.0
+        }
+      ],
+      "baseline_warnings": [
+        {
+          "index": 2,
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 129.99,
+          "calculated": 36397.2
+        },
+        {
+          "index": 3,
+          "name": "СИР ТИЛЬЗИТЕР 458 . БЕ",
+          "quantity": 400.0,
+          "price": 349.99,
+          "total": 349.99,
+          "calculated": 139996.0
+        },
+        {
+          "index": 6,
+          "name": "ОНИГИРИ ФИЛАДЕЛЬФИЯ УП 120 2.О",
+          "quantity": 0.0,
+          "price": 99.99,
+          "total": 199.98,
+          "calculated": 0.0
+        }
+      ],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 6,
+      "items_sum": 944.93,
+      "total_found": 944.93,
+      "items": [
+        {
+          "name": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П В 1.ОООШТ.",
+          "name_raw": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П В 1.ОООШТ.",
+          "quantity": 1.0,
+          "price": 74.99,
+          "total": 74.99
+        },
+        {
+          "name": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "name_raw": "СОСИСКИ ВЕНСКИЕ В/У .",
+          "quantity": 280.0,
+          "price": 129.99,
+          "total": 129.99
+        },
+        {
+          "name": "СИР ТИЛЬЗИТЕР 458 . БЕ",
+          "name_raw": "СИР ТИЛЬЗИТЕР 458 . БЕ",
+          "quantity": 400.0,
+          "price": 349.99,
+          "total": 349.99
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОЙ ИРБИТСКИМ В 1.ОООШТ.",
+          "name_raw": "МОГУРТ ПИТЬЕВОЙ ИРБИТСКИМ В 1.ОООШТ.",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОМ ЧЕРНИКА 2, 1.О0ОИТ.",
+          "name_raw": "МОГУРТ ПИТЬЕВОМ ЧЕРНИКА 2, 1.О0ОИТ.",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "ОНИГИРИ ФИЛАДЕЛЬФИЯ УП 120 2.О",
+          "name_raw": "ОНИГИРИ ФИЛАДЕЛЬФИЯ УП 120 2.О",
+          "quantity": 0.0,
+          "price": 99.99,
+          "total": 199.98
+        }
+      ]
+    },
+    {
+      "slug": "044_Monetka_9",
+      "baseline_status": "match",
+      "baseline_sum": 699.96,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 4,
+      "items_sum": 699.96,
+      "total_found": 699.96,
+      "items": [
+        {
+          "name": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "name_raw": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "quantity": 1.0,
+          "price": 74.99,
+          "total": 74.99
+        },
+        {
+          "name": "ФАРШ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ",
+          "name_raw": "ФАРШ КЛАССИЧЕСКИЙ ОХЛ. ЛОТ",
+          "quantity": 1.0,
+          "price": 199.99,
+          "total": 199.99
+        },
+        {
+          "name": "ФИЛЕ Ц ЦЫПЛЕНКА-БРОЙЛЕРА ОХЛ",
+          "name_raw": "ФИЛЕ Ц ЦЫПЛЕНКА-БРОЙЛЕРА ОХЛ",
+          "quantity": 0.75,
+          "price": 439.99,
+          "total": 329.99
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ 1.000UT.",
+          "name_raw": "ЙОГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ 1.000UT.",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        }
+      ]
+    },
+    {
+      "slug": "045_Monetla_18",
+      "baseline_status": "match",
+      "baseline_sum": 1969.76,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "transfer",
+      "items_count": 1,
+      "items_sum": 1969.76,
+      "total_found": 1969.76,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 1969.76,
+          "total": 1969.76
+        }
+      ]
+    },
+    {
+      "slug": "046_Money_1",
+      "baseline_status": "match",
+      "baseline_sum": 100.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 100.0,
+      "total_found": 100.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 100.0,
+          "total": 100.0
+        }
+      ]
+    },
+    {
+      "slug": "047_Myasnoy_1",
+      "baseline_status": "match",
+      "baseline_sum": 612.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 612.0,
+      "total_found": 612.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 612.0,
+          "total": 612.0
+        }
+      ]
+    },
+    {
+      "slug": "048_Perevod_1",
+      "baseline_status": "empty",
+      "baseline_sum": 0,
+      "status": "empty",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "transfer",
+      "items_count": 0,
+      "items_sum": 0,
+      "total_found": null,
+      "items": []
+    },
+    {
+      "slug": "049_Pyaterochka_1",
+      "baseline_status": "match",
+      "baseline_sum": 439.98,
+      "status": "match",
+      "items_equal": false,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 2,
+      "items_sum": 439.98,
+      "total_found": 439.98,
+      "items": [
+        {
+          "name": "СМАК БАТОН МОЛ.КЛАССИКА 35ОГ",
+          "name_raw": "СНАК БАТОН МОЛ.КЛАССИКА 35ОГ",
+          "quantity": 1.0,
+          "price": 79.99,
+          "total": 79.99
+        },
+        {
+          "name": "Картофель Фасован.для жарки Зкг",
+          "name_raw": "Картофель Фасован.для жарки Зкг",
+          "quantity": 1.0,
+          "price": 359.99,
+          "total": 359.99
+        }
+      ]
+    },
+    {
+      "slug": "050_Sport_1",
+      "baseline_status": "match",
+      "baseline_sum": 24500.0,
+      "status": "match",
+      "items_equal": true,
+      "warnings": [],
+      "baseline_warnings": [],
+      "error": null,
+      "receipt_type": "products",
+      "items_count": 1,
+      "items_sum": 24500.0,
+      "total_found": 24500.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 24500.0,
+          "total": 24500.0
+        }
+      ]
+    }
+  ]
+}

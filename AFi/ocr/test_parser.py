@@ -1,0 +1,196 @@
+# ============================================================
+# test_parser.py — Регрессионный тест парсера чеков AFi
+# ============================================================
+# Этап 8.7.1. Использует сохранённые OCR-блоки без PaddleOCR.
+# Исходный аудит не изменяется. Отчёт сохраняется отдельно.
+# ============================================================
+
+import argparse
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+
+# ============================================================
+# Настройки и загрузка данных
+# ============================================================
+
+DEFAULT_AUDIT = Path(__file__).resolve().parent.parent / 'dataset' / 'audit'
+MATCH_TOLERANCE_RUB = 2.0
+MATCH_TOLERANCE_PCT = 0.01
+ITEM_TOLERANCE_RUB = 0.01
+SUCCESS = {'match', 'inferred'}
+STATUSES = ('match', 'inferred', 'mismatch', 'empty', 'error')
+LABELS = {'match': 'OK', 'inferred': 'INFERRED', 'mismatch': 'MISMATCH',
+          'empty': 'EMPTY', 'error': 'ERROR'}
+
+
+def load_json(path: Path):
+    with path.open(encoding='utf-8-sig') as file:
+        return json.load(file)
+
+
+def saved_status(result: dict) -> str:
+    if result.get('error'):
+        return 'error'
+    if not result['items_count']:
+        return 'empty'
+    if result.get('sum_matches') is True:
+        return 'match'
+    if result.get('sum_matches') is False:
+        return 'mismatch'
+    if result.get('total_inferred'):
+        return 'inferred'
+    return 'mismatch'
+
+
+def compare_items(expected: list, actual: list) -> bool:
+    # Сравниваем порядок, названия и числовые поля без ошибок float.
+    if len(expected) != len(actual):
+        return False
+    for old, new in zip(expected, actual):
+        for field in ('name', 'name_raw'):
+            if old.get(field) != new.get(field):
+                return False
+        for field in ('quantity', 'price', 'total'):
+            if not math.isclose(float(old[field]), float(new[field]),
+                                rel_tol=0.0, abs_tol=1e-8):
+                return False
+    return True
+
+
+# ============================================================
+# Проверка одной позиции и одного чека
+# ============================================================
+
+
+def item_warnings(items: list) -> list:
+    warnings = []
+    for index, item in enumerate(items, start=1):
+        quantity = float(item['quantity'])
+        price = float(item['price'])
+        total = float(item['total'])
+        if abs(quantity * price - total) > ITEM_TOLERANCE_RUB + 1e-8:
+            warnings.append({'index': index, 'name': item['name'],
+                             'quantity': quantity, 'price': price,
+                             'total': total, 'calculated': round(quantity * price, 2)})
+    return warnings
+
+
+def run_receipt(audit_dir: Path, baseline: dict, parser) -> dict:
+    slug = baseline['slug']
+    folder = audit_dir / slug
+    result = {'slug': slug, 'baseline_status': saved_status(baseline),
+              'baseline_sum': baseline['items_sum'], 'status': 'error',
+              'items_equal': False, 'warnings': [], 'baseline_warnings': [],
+              'error': None}
+    try:
+        blocks = load_json(folder / 'blocks.json')
+        expected = load_json(folder / 'items.json')
+        rows = parser.group_into_rows(blocks)
+        receipt_type = parser.detect_receipt_type(rows)
+        items = parser.parse_structured_items(rows)
+        items_sum = round(sum(float(item['total']) for item in items), 2)
+        total, _ = parser.find_total(rows)
+        # Повторяем критерии audit_dataset.py v3.0.
+        if not items:
+            status = 'empty'
+        elif items_sum <= 0:
+            status = 'mismatch'
+        elif total is None:
+            status = 'inferred'
+        else:
+            tolerance = max(MATCH_TOLERANCE_RUB, total * MATCH_TOLERANCE_PCT)
+            status = 'match' if abs(items_sum - total) <= tolerance else 'mismatch'
+
+        result.update(status=status, receipt_type=receipt_type,
+                      items_count=len(items), items_sum=items_sum,
+                      total_found=total, items_equal=compare_items(expected, items),
+                      warnings=item_warnings(items), baseline_warnings=item_warnings(expected),
+                      items=items)
+    except Exception as error:
+        result['error'] = f'{type(error).__name__}: {error}'
+    return result
+
+
+# ============================================================
+# Вывод отчёта
+# ============================================================
+
+
+def main() -> int:
+    cli = argparse.ArgumentParser(description='Регрессия парсера AFi без OCR')
+    cli.add_argument('--audit-dir', type=Path, default=DEFAULT_AUDIT)
+    cli.add_argument('--strict', action='store_true',
+                     help='Требовать совпадения всех позиций и статусов с аудитом')
+    args = cli.parse_args()
+    audit_dir = args.audit_dir.resolve()
+    try:
+        import extract_items as parser
+        baseline = load_json(audit_dir / 'results.json')
+        if not isinstance(baseline, list) or not baseline:
+            raise ValueError('results.json должен содержать непустой список чеков')
+        slugs = [entry['slug'] for entry in baseline]
+        if len(set(slugs)) != len(slugs):
+            raise ValueError('Повторяющиеся slug в results.json')
+        if any(Path(slug).name != slug or slug in ('.', '..') for slug in slugs):
+            raise ValueError('Некорректный slug в results.json')
+    except (OSError, ValueError, KeyError, TypeError, ImportError) as error:
+        print(f'Ошибка подготовки: {error}')
+        return 2
+
+    results = [run_receipt(audit_dir, entry, parser) for entry in baseline]
+    before = Counter(result['baseline_status'] for result in results)
+    after = Counter(result['status'] for result in results)
+    regressions = [r['slug'] for r in results
+                   if r['baseline_status'] in SUCCESS and r['status'] not in SUCCESS]
+    improvements = [r['slug'] for r in results
+                    if r['baseline_status'] not in SUCCESS and r['status'] in SUCCESS]
+    changed = [r['slug'] for r in results if not r['items_equal']]
+    status_changes = [r['slug'] for r in results if r['status'] != r['baseline_status']]
+
+    print('\n=== AFi: регрессия парсера ===')
+    for r in results:
+        flag = ' SAME' if r['items_equal'] else ' CHANGED'
+        print(f"{r['slug']}: {LABELS[r['baseline_status']]} -> {LABELS[r['status']]}"
+              f" | {r.get('items_count', 0)} поз. | {r.get('items_sum', 0):.2f} RUB"
+              f" |{flag} | warnings: {len(r['warnings'])}")
+        if r['error']:
+            print(f"  {r['error']}")
+
+    count = len(results)
+    old_success = sum(before[s] for s in SUCCESS)
+    new_success = sum(after[s] for s in SUCCESS)
+    print('\n=== Сводка (было -> стало) ===')
+    for status in STATUSES:
+        print(f'{LABELS[status]:10} {before[status]:3} -> {after[status]:3}')
+    print(f'Успешно: {old_success}/{count} ({old_success/count:.0%}) -> '
+          f'{new_success}/{count} ({new_success/count:.0%})')
+    print(f'Совпадение позиций: {count-len(changed)}/{count}')
+    print(f'Регрессии: {len(regressions)}; улучшения: {len(improvements)}')
+    print(f'Изменены позиции: {len(changed)}; изменены статусы: {len(status_changes)}')
+    print(f'Предупреждения quantity*price: '
+          f'{sum(len(r["baseline_warnings"]) for r in results)} -> '
+          f'{sum(len(r["warnings"]) for r in results)}')
+
+    report = {'count': count, 'before': dict(before), 'after': dict(after),
+              'regressions': regressions, 'improvements': improvements,
+              'changed_items': changed, 'changed_statuses': status_changes,
+              'receipts': results}
+    output = audit_dir.parent / 'parser_regression.json'
+    try:
+        output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf-8')
+    except OSError as error:
+        print(f'Ошибка сохранения отчёта: {error}')
+        return 2
+    print(f'Отчёт: {output}')
+    if after['error']:
+        return 2
+    if regressions or (args.strict and (changed or status_changes)):
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
