@@ -1,7 +1,11 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.5 (ноябрь 2026).
+# Версия 3.6 (декабрь 2026).
+# Изменения относительно 3.5:
+#   - Поиск суммы перевода по явному маркеру «Сумма перевода».
+#   - Поддержка одобренных оплат в квитанциях банковских терминалов.
+#   - Комиссия не используется как сумма операции.
 # Изменения относительно 3.4:
 #   - OCR_FIXES: добавлено "СНАК" → "СМАК" (М↔Н на мелком шрифте)
 #   - COMMON_BRANDS: добавлено "СМАК" (для будущих fuzzy-случаев)
@@ -261,6 +265,8 @@ def detect_receipt_type(rows: list) -> str:
         return "products"
     if any(m in upper for m in TOTAL_MARKERS):
         return "products"
+    if _is_terminal_receipt(rows):
+        return "terminal"
     return "unknown"
 
 
@@ -297,6 +303,87 @@ def _row_has_marker(row_str: str, markers: list, exclude: list | None = None) ->
     return any(m in upper for m in markers)
 
 
+# ============================================================
+# Суммы переводов и терминальных квитанций (v3.6)
+# ============================================================
+
+# Только отдельная денежная сумма: не номер карты, дата или ID операции.
+_PAYMENT_AMOUNT = re.compile(
+    r'^\s*(\d+(?:[ \u00a0\u202f]\d{3})*[.,]\d{2})\s*'
+    r'(?:RUB|РУБ\.?|Р\.?|₽)?\s*$', re.IGNORECASE
+)
+_TRANSFER_LABEL = re.compile(r'^СУММА\s+ПЕРЕВОДА\s*[:=]?\s*(.*)$')
+_TERMINAL_LABEL = re.compile(r'^СУММА\s*[:=]?\s*(.*)$')
+
+
+def _payment_amount(text: str) -> float | None:
+    # Латинские P / кириллические Р в обозначении валюты эквивалентны.
+    # RUB проверяем до транслитерации, чтобы не превратить B в В.
+    value = normalize_ocr(text).strip()
+    value = re.sub(r'(?<=\d)\s*[PР]\.?$', ' Р', value, flags=re.IGNORECASE)
+    match = _PAYMENT_AMOUNT.fullmatch(value)
+    if not match:
+        return None
+    amount = float(re.sub(r'\s+', '', match.group(1)).replace(',', '.'))
+    return amount if amount > 0 else None
+
+
+def _payment_rows(rows: list) -> list[str]:
+    return [" ".join(block['text'] for block in row).strip() for row in rows]
+
+
+def _is_terminal_receipt(rows: list) -> bool:
+    lines = [normalize_header(line) for line in _payment_rows(rows)]
+    # Узкая проверка: терминал, оплата и отдельное подтверждение успеха.
+    if any(re.search(r'\b(?:ОТКАЗ|ОТКЛОНЕНО|ОТМЕНА|ВОЗВРАТ|НЕ ОДОБРЕНО)\b',
+                     line) for line in lines):
+        return False
+    return (any(re.match(r'^ТЕРМИНАЛ\s*[:№]', line) for line in lines)
+            and any(re.fullmatch(r'ОПЛАТА\s*[:.]?', line) for line in lines)
+            and any(re.fullmatch(r'ОДОБРЕНО\s*[:.!]?', line) for line in lines))
+
+
+def _find_payment_total(rows: list, receipt_type: str) -> tuple:
+    lines = _payment_rows(rows)
+    label = _TRANSFER_LABEL if receipt_type == "transfer" else _TERMINAL_LABEL
+    candidates = []
+
+    for i, line in enumerate(lines):
+        upper = normalize_header(line)
+        match = label.fullmatch(upper)
+        if not match:
+            continue
+
+        # Маркер может находиться в одной строке с суммой.
+        # Берём исходный хвост строки, сохраняя написание валюты RUB.
+        tail = line[match.start(1):].strip()
+        if tail:
+            amount = _payment_amount(tail)
+            if amount is not None:
+                candidates.append((amount, line))
+            continue
+
+        # Перевод: сумма непосредственно после заголовка.
+        # Терминал: OCR может поставить число перед заголовком СУММА.
+        offsets = (1,) if receipt_type == "transfer" else (-1, 1)
+        for offset in offsets:
+            j = i + offset
+            if not 0 <= j < len(lines):
+                continue
+            # Не извлекаем числа из строк комиссии или других реквизитов.
+            amount = _payment_amount(lines[j])
+            if amount is not None:
+                # Отдельная сумма после строки комиссии может быть самой комиссией.
+                if j > 0 and "КОМИССИЯ" in normalize_header(lines[j - 1]):
+                    continue
+                candidates.append((amount, line))
+
+    # При нескольких различных суммах не угадываем нужную.
+    if not candidates or len({amount for amount, _ in candidates}) != 1:
+        return None, None
+    return candidates[0]
+
+
 def find_total(rows: list) -> tuple:
     best_total = None
     best_row = None
@@ -325,6 +412,13 @@ def find_total(rows: list) -> tuple:
 
         best_total = max(prices)
         best_row = row_str
+
+    # Старый поиск ИТОГО имеет приоритет; новые правила — только fallback
+    # для переводов и одобренных оплат в терминале.
+    if best_total is None:
+        receipt_type = detect_receipt_type(rows)
+        if receipt_type in ("transfer", "terminal"):
+            return _find_payment_total(rows, receipt_type)
 
     return best_total, best_row
 

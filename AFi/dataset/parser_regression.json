@@ -7,17 +7,25 @@
     "inferred": 5
   },
   "after": {
-    "match": 39,
-    "empty": 4,
+    "match": 41,
+    "empty": 2,
     "mismatch": 2,
     "inferred": 5
   },
   "regressions": [],
-  "improvements": [],
+  "improvements": [
+    "014_Energy_1",
+    "048_Perevod_1"
+  ],
   "changed_items": [
+    "014_Energy_1",
+    "048_Perevod_1",
     "049_Pyaterochka_1"
   ],
-  "changed_statuses": [],
+  "changed_statuses": [
+    "014_Energy_1",
+    "048_Perevod_1"
+  ],
   "receipts": [
     {
       "slug": "001_Apteka_1",
@@ -487,16 +495,24 @@
       "slug": "014_Energy_1",
       "baseline_status": "empty",
       "baseline_sum": 0,
-      "status": "empty",
-      "items_equal": true,
+      "status": "match",
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
-      "receipt_type": "unknown",
-      "items_count": 0,
-      "items_sum": 0,
-      "total_found": null,
-      "items": []
+      "receipt_type": "terminal",
+      "items_count": 1,
+      "items_sum": 500.0,
+      "total_found": 500.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 500.0,
+          "total": 500.0
+        }
+      ]
     },
     {
       "slug": "015_Faberlik_1",
@@ -2112,16 +2128,24 @@
       "slug": "048_Perevod_1",
       "baseline_status": "empty",
       "baseline_sum": 0,
-      "status": "empty",
-      "items_equal": true,
+      "status": "match",
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "transfer",
-      "items_count": 0,
-      "items_sum": 0,
-      "total_found": null,
-      "items": []
+      "items_count": 1,
+      "items_sum": 500.0,
+      "total_found": 500.0,
+      "items": [
+        {
+          "name": "Чек",
+          "name_raw": "Чек",
+          "quantity": 1.0,
+          "price": 500.0,
+          "total": 500.0
+        }
+      ]
     },
     {
       "slug": "049_Pyaterochka_1",
