@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.5.1.1 (декабрь 2026).
+# Версия 3.12.5.2.1 (декабрь 2026).
+#   - Многострочные покупки без шапки и авансовые платежи.
 #   - Альтернативные товарные строки с НДС и подтверждением оплаты.
 #   - Контекстное восстановление слабых блоков шапки и названий.
 #   - Восстановление повреждённой или разнесённой шапки таблицы скидок.
@@ -701,6 +702,7 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
             re.search(r"[А-Яа-я]{4,}", b["text"]) and
             re.search(r"(?:НДС|НАС|HAC)\s*\d{2}%?$", b["text"], re.I))]
         rows[index] = [dict(rows[index][0], weak_table_candidates=candidates)] + rows[index][1:]
+    rows = _recover_weak_purchase_name(rows, weak)
     return rows
 
 
@@ -1890,6 +1892,110 @@ def make_fallback_item(total: float) -> list:
 # Главная функция
 # ============================================================
 
+# ============================================================
+# Покупки без товарной шапки и авансовые платежи
+# ============================================================
+
+def _single_purchase_bounds(rows):
+    lines = [normalize_header(' '.join(b['text'] for b in row)).strip() for row in rows]
+    if (not any(re.fullmatch(r'КАССОВ(?:ЫЙ|ИЙ)(?: ЧЕК)?', s) for s in lines)
+            or 'ПРИХОД' not in lines
+            or not any(re.search(r'\bРН ККТ\b', s) for s in lines)
+            or not any(re.search(r'\b[З3]Н ККТ\b', s) for s in lines)
+            or any(re.search(r'ВОЗВРАТ|ОТМЕНА|ОТКАЗ|НЕ ОДОБРЕНО', s) for s in lines)):
+        return None
+    ends = [(i, m) for i, s in enumerate(lines)
+            if (m := re.fullmatch(r'ИТОГ(?:О)?\s*[:=≡]?\s*(\d+(?:\.\d{2})?)', s))]
+    if len(ends) != 1:
+        return None
+    end, match = ends[0]
+    expected = Decimal(match[1])
+    payments = [Decimal(m[1]) for s in lines[end+1:]
+                if (m := re.fullmatch(r'(?:НАЛИЧНЫМИ|БЕ[З3]НАЛИЧН[ЫВ]МИ)\s*[:=≡]?\s*(\d+(?:\.\d{2})?)', s))]
+    # Не допускаем смешанную или нераспознанную оплату.
+    payment_labels = [s for s in lines[end+1:] if re.match(r'(?:НАЛИЧН|БЕ[З3]НАЛИЧН|СДАЧА)', s)]
+    if expected <= 0 or payments != [expected] or len(payment_labels) != 1 or find_total(rows)[0] != float(expected):
+        return None
+    return lines, end, expected
+
+
+def parse_multiline_purchase(rows: list) -> list:
+    bounds = _single_purchase_bounds(rows)
+    if bounds is None:
+        return []
+    lines, end, expected = bounds
+    # Формат: кассовый чек, продажа, название, расчёт, необязательный НДС.
+    headers = [i for i, s in enumerate(lines[:end]) if s == 'КАССОВЫЙ ЧЕК']
+    if len(headers) != 1:
+        return []
+    start = headers[0]
+    zone = lines[start+1:end]
+    if len(zone) not in (3, 4) or not re.fullmatch(r'ПРОДАЖА\s+[№N]\s*\d+\s+СМЕНА\s+(?:А\s+)?[№N]\s*\d+', zone[0]):
+        return []
+    if len(zone) == 4 and not re.fullmatch(r'(?:НДС|НАС)\s*\d{1,2}%\s*[=≡]?\s*\d+\.\d{2}', zone[3]):
+        return []
+    m = re.fullmatch(r'(\d+\.\d{3})\s*(?:ШТ|Т|WТ)\.?\s*Х\s*(\d+\.\d{2})\s*[=≡]\s*(\d+\.\d{2})', zone[2])
+    if not m or not re.fullmatch(r'[А-ЯЁ][А-ЯЁA-Z\s-]{2,100}', zone[1]) or re.search(r'НДС|НАС|АВАНС|ОПЛАТ|СУММА|КАСС|ИТОГ|БАНК|ПРИХОД|СМЕНА|ПРОДАЖА|ЧЕК', zone[1]):
+        return []
+    qty, price, amount = map(Decimal, m.groups())
+    if qty <= 0 or qty != qty.to_integral_value() or price <= 0 or qty * price != amount or amount != expected:
+        return []
+    name = ' '.join(b['text'] for b in rows[start+2])
+    item = _tax_item(name, qty, price, amount)
+    if item and rows[start+2][0].get('purchase_name_raw'):
+        item['name_raw'] = rows[start+2][0]['purchase_name_raw']
+    return [item] if item else []
+
+
+def _recover_weak_purchase_name(rows, weak):
+    # Восстанавливаем только подтверждённое продолжение названия билета.
+    items = parse_multiline_purchase(rows)
+    if len(items) != 1 or normalize_header(items[0]['name']) != 'ВХОДНОЙ':
+        return rows
+    for i, row in enumerate(rows[:-1]):
+        if len(row) != 1 or normalize_header(row[0]['text']) != 'ВХОДНОЙ':
+            continue
+        b = row[0]
+        if not b.get('bbox'):
+            continue
+        xs = [p[0] for p in b['bbox']]; ys = [p[1] for p in b['bbox']]
+        h = max(ys)-min(ys)
+        if h <= 0:
+            continue
+        candidates = []
+        for w in weak:
+            wx = [p[0] for p in w['bbox']]; wy = [p[1] for p in w['bbox']]
+            if (abs(sum(wy)/len(wy)-sum(ys)/len(ys)) <= h*0.35
+                    and -h*0.4 <= min(wx)-max(xs) <= h*0.7):
+                candidates.append(w)
+        if len(candidates) != 1 or not re.fullmatch(r'(?:1\s+)?[Б6]ИЛЕТ', normalize_header(candidates[0]['text'])):
+            continue
+        repaired = list(rows)
+        repaired[i] = [dict(b, text='Входной билет', purchase_name_raw=b['text']+' '+candidates[0]['text'])]
+        if parse_multiline_purchase(repaired):
+            return repaired
+    return rows
+
+
+def parse_advance_payment(rows: list) -> list:
+    bounds = _single_purchase_bounds(rows)
+    if bounds is None:
+        return []
+    lines, end, expected = bounds
+    headers = [i for i, s in enumerate(lines[:end]) if s in ('КАССОВЫЙ', 'КАССОВЫЙ ЧЕК')]
+    if len(headers) != 1 or end < 3 or lines[end-1] != 'АВАНС' or lines.count('АВАНС') != 1:
+        return []
+    if not re.fullmatch(r'(?:НДС|НАС) НЕ ОБЛАГАЕТСЯ', lines[end-2]):
+        return []
+    prefix = lines[headers[0]+1:end-3]
+    if prefix and (len(prefix) != 1 or not re.fullmatch(r'(?:РАСЧЕТОВ|МЕСТО(?: РАСЧЕТОВ)?) [А-ЯЁ][А-ЯЁ -]{2,60}', prefix[0])):
+        return []
+    m = re.fullmatch(r'(\d+\.\d{2})\s*\*\s*1\s*[=≡]\s*(\d+\.\d{2})', lines[end-3])
+    if not m or Decimal(m[1]) != expected or Decimal(m[2]) != expected:
+        return []
+    return [dict(name='Аванс', name_raw=' '.join(b['text'] for b in rows[end-1]), quantity=1.0, price=float(expected), total=float(expected))]
+
+
 def parse_structured_items(rows: list) -> list:
     receipt_type = detect_receipt_type(rows)
 
@@ -1927,6 +2033,12 @@ def parse_structured_items(rows: list) -> list:
         recovered = _recover_single_multiline_name(rows)
         if recovered:
             items = [recovered]
+
+    if not items and receipt_type == "products":
+        items = parse_multiline_purchase(rows)
+
+    if not items and receipt_type == "products":
+        items = parse_advance_payment(rows)
 
     items = aggregate_duplicates(items)
 
