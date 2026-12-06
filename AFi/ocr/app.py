@@ -1,13 +1,19 @@
 # ============================================================
 # app.py — FastAPI-микросервис для OCR чеков AFi
 # ============================================================
-# Версия 2.1 (ноябрь 2026).
-# Изменение: параметр ?debug=1 возвращает строки (rows) в JSON.
+# Версия 2.2 (декабрь 2026).
+# Изменение: локальная диагностика OCR через AFi_OCR_DUMP=1.
+# Параметр ?debug=1 по-прежнему возвращает строки (rows) в JSON.
 # ============================================================
 
 import io
 import os
 import tempfile
+import json
+from copy import deepcopy
+from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
 from fastapi import FastAPI, File, UploadFile, HTTPException, Query
 from fastapi.responses import JSONResponse
 from PIL import Image, ImageOps
@@ -27,6 +33,28 @@ from extract_items import (
 app = FastAPI(title="AFi OCR Service")
 
 MAX_SIDE = 2500
+DUMP_ENABLED = os.environ.get("AFi_OCR_DUMP", "0") == "1"
+DUMP_DIR = Path(__file__).resolve().parent / "debug_ocr"
+
+
+def save_ocr_dump(data):
+    """Сохраняет диагностику локально; ошибка записи не ломает OCR."""
+    path = None
+    try:
+        DUMP_DIR.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S_%f")
+        path = DUMP_DIR / f"receipt_{stamp}_{uuid4().hex[:8]}.json"
+        with path.open("x", encoding="utf-8") as out:
+            json.dump(data, out, ensure_ascii=False, indent=2, allow_nan=False)
+        print(f"[OCR DEBUG] Диагностика: {path}")
+    except Exception as exc:
+        if path is not None:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        print(f"[OCR DEBUG] Не удалось сохранить диагностику: {exc}")
+
 
 print("Инициализация PaddleOCR...")
 ocr = PaddleOCR(
@@ -47,6 +75,7 @@ async def recognize_receipt(
         raise HTTPException(status_code=400, detail="Файл должен быть изображением")
 
     tmp_path = None
+    dump = None
     try:
         contents = await file.read()
         print(f"[OCR] Получен файл: {file.filename}, размер: {len(contents)} байт")
@@ -58,6 +87,14 @@ async def recognize_receipt(
         exif_orientation = image.getexif().get(274, None)
         print(f"[OCR] Размер: {image.size[0]}x{image.size[1]}, "
               f"режим: {image.mode}, EXIF orientation: {exif_orientation}")
+        if DUMP_ENABLED:
+            dump = {
+                "schema_version": 1,
+                "service_version": "2.2",
+                "filename": file.filename,
+                "image_size_original": list(image.size),
+                "exif_orientation": exif_orientation,
+            }
 
         image = ImageOps.exif_transpose(image)
         if image.mode != "RGB":
@@ -91,9 +128,15 @@ async def recognize_receipt(
                 })
         print(f"[OCR] Распознано блоков: {len(blocks)}")
 
-        rows = group_into_rows(blocks)
+        if dump is not None:
+            dump["image_size_ocr"] = list(image.size)
+            dump["blocks"] = deepcopy(blocks)
 
-                # Временная диагностика OCR
+        rows = group_into_rows(blocks)
+        if dump is not None:
+            dump["rows"] = deepcopy(rows)
+
+        # Временная диагностика OCR
         print("\n========== OCR ROWS ==========")
         for i, row in enumerate(rows):
             print(f"{i:03d}: {[item['text'] for item in row]}")
@@ -102,7 +145,7 @@ async def recognize_receipt(
         receipt_type = detect_receipt_type(rows)
         items = parse_structured_items(rows)
 
-                # Временная диагностика позиций
+        # Временная диагностика позиций
         print("\n========== OCR ITEMS ==========")
         for i, item in enumerate(items):
             print(f"{i + 1:03d}: {item}")
@@ -126,6 +169,12 @@ async def recognize_receipt(
             "receipt_total": total,
         }
 
+        if dump is not None:
+            dump.update(response)
+            dump["quantity_price_sum"] = round(
+                sum(i['quantity'] * i['price'] for i in items), 2
+            )
+
         if debug:
             response["rows"] = [
                 " ".join(t['text'] for t in row) for row in rows
@@ -136,10 +185,14 @@ async def recognize_receipt(
     except HTTPException:
         raise
     except Exception as e:
+        if dump is not None:
+            dump["error"] = str(e)
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Ошибка OCR: {str(e)}")
     finally:
+        if dump is not None:
+            save_ocr_dump(dump)
         if tmp_path and os.path.exists(tmp_path):
             try: os.unlink(tmp_path)
             except: pass

@@ -1,7 +1,12 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.9.1 (декабрь 2026).
+# Версия 3.10.1 (декабрь 2026).
+#   - Отделение первого товара от шапки таблицы.
+#   - Приоритет подтверждённого кассового чека над посторонним переводом.
+#   - ИТОГ рядом с налогом: подтверждение суммой безналичной оплаты.
+#   - Консервативное разделение склеенных товарных строк по bbox.
+#   - Отделение последнего товара от строки ИТОГ.
 #   - Распознаём неполную шапку товарной таблицы по сочетанию заголовков.
 # Изменения относительно 3.8.1:
 #   - Сохраняем распознанное количество вместо подгонки по стоимости.
@@ -131,7 +136,7 @@ PHARMACY_PRICE = re.compile(r'(\d+[.,]?\d*)\s*[*]\s*(\d+\.\d{2})')
 # ============================================================
 
 PRODUCT_ZONE_HEADERS = [
-    "НАИМЕНОВАНИЕ", "НАИМ. ПР.", "НАИМ ПР",
+    "НАИМЕНОВАНИЕ", "НАЙМЕНОВАНИЕ", "НАИМ. ПР.", "НАИМ ПР",
     "ЦЕНА СО СКИДКОЙ", "ЦЕНА ДО СКИДКИ", "ДО СКИДКИ",
     "КОЛ-ВО", "КОЛИЧ.",
 ]
@@ -271,7 +276,7 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
         current_row.sort(key=lambda item: item['x_min'])
         rows.append(current_row)
 
-    return rows
+    return split_merged_product_rows(rows)
 
 
 # ============================================================
@@ -309,6 +314,13 @@ def detect_receipt_type(rows: list) -> str:
     if any(x in upper for x in ["BURGER", "БУРГЕР", "МАКДОНАЛДС", "KFC"]):
         return "fastfood"
     if "ПЕРЕВОД" in upper or "СБП" in upper or "НОМЕР ОПЕРАЦИИ" in upper:
+        # Не принимаем посторонний текст интерфейса за банковский перевод,
+        # если есть фискальный заголовок, товарная шапка и явный ИТОГ.
+        if (re.search(r"КАССОВ(?:ЫЙ|ИЙ|ИI) ЧЕК\b", upper) and any(
+                _is_product_zone_header(line) for line in _payment_rows(rows))
+                and any(re.fullmatch(r'ИТОГ(?:О)?[\s:.,]*', normalize_header(b['text']).strip())
+                        for row in rows for b in row)):
+            return "products"
         return "transfer"
     if any(h in upper for h in PRODUCT_ZONE_HEADERS) or any(
             _is_product_zone_header(" ".join(item['text'] for item in row))
@@ -496,6 +508,23 @@ def find_total(rows: list) -> tuple:
         best_total = max(prices)
         best_row = row_str
 
+    # Если ИТОГ склеен с налогом, используем только совпадающие суммы
+    # из двух разных строк с явными маркерами ИТОГ и безналичной оплаты.
+    if best_total is None:
+        payments = set()
+        for row in rows:
+            line = ' '.join(b['text'] for b in row)
+            if re.fullmatch(r'ОПЛАТА\s*:\s*БЕЗНАЛИЧН[ЫИ]МИ[\s.*:]*\d+[.,]\d{2}', normalize_header(line).strip()):
+                payments.update(_extract_prices_from_row(line))
+        for row in rows:
+            line = ' '.join(b['text'] for b in row)
+            if (any(re.fullmatch(r'ИТОГ(?:О)?[\s:.,]*', normalize_header(b['text']).strip()) for b in row)
+                    and 'НАЛОГИ' in normalize_header(line)):
+                amounts = set(_extract_prices_from_row(line)) & payments
+                if len(amounts) == 1:
+                    best_total, best_row = amounts.pop(), line
+                    break
+
     # Старый поиск ИТОГО имеет приоритет; новые правила — только fallback
     # для переводов и одобренных оплат в терминале.
     if best_total is None:
@@ -623,6 +652,129 @@ def parse_product_row(row_str: str, last_name: str | None = None) -> dict | None
         "price": price,
         "total": total,
     }
+
+
+# ============================================================
+# Разделение склеенных товарных строк
+# ============================================================
+
+def _split_product_row(row: list) -> list:
+    # Якоря — отдельные блоки количества с явным знаком умножения.
+    # Строку ИТОГ допускаем только как отдельный блок без цены.
+    if not all('y_center' in b and 'x_min' in b for b in row):
+        return [row]
+    quantities = []
+    totals = []
+    for b in row:
+        text = normalize_ocr(b['text']).strip()
+        match = _PURCHASE_QTY.fullmatch(text)
+        if match and match.group('mult'):
+            quantities.append(b)
+        elif re.fullmatch(r'(?:ИТОГ(?:О)?|МТОГ|НТОГ|К ОПЛАТЕ)[\s:.,]*',
+                          normalize_header(text)):
+            totals.append(b)
+    if not quantities or len(totals) > 1 or len(quantities) + len(totals) < 2:
+        return [row]
+    anchors = sorted(quantities + totals, key=lambda b: b['y_center'])
+    if totals and anchors[-1] is not totals[0]:
+        return [row]
+    if max(b['x_min'] for b in quantities) - min(b['x_min'] for b in quantities) > 15:
+        return [row]
+    if any(b['y_center'] - a['y_center'] < 8 for a, b in zip(anchors, anchors[1:])):
+        return [row]
+    groups = [[] for _ in anchors]
+    for b in row:
+        distances = [abs(b['y_center'] - a['y_center']) for a in anchors]
+        order = sorted(range(len(anchors)), key=lambda i: distances[i])
+        # Не угадываем принадлежность блока при неоднозначной геометрии.
+        if distances[order[0]] > 7 or distances[order[1]] - distances[order[0]] < 2:
+            return [row]
+        groups[order[0]].append(b)
+    for group, anchor in zip(groups, anchors):
+        group.sort(key=lambda b: b['x_min'])
+        if anchor in totals:
+            if len(group) != 2 or not any(
+                    b is not anchor and _PRODUCT_PRICE_PATTERN.fullmatch(b['text'].strip())
+                    for b in group):
+                return [row]
+            continue
+        # У каждого товара должно быть название слева, количество и две
+        # самостоятельные денежные колонки справа, а также точная арифметика.
+        names = [b for b in group if b['x_min'] < anchor['x_min'] and
+                 len(re.findall(r'[А-Яа-яA-Za-z]', b['text'])) >= 5 and
+                 not PURE_VAT_LINE.match(b['text'])]
+        prices = [b for b in group if b['x_min'] > anchor['x_min'] and
+                  _PRODUCT_PRICE_PATTERN.fullmatch(b['text'].strip())]
+        if len(names) != 1 or len(prices) != 2:
+            return [row]
+        if any(b not in names + prices + [anchor] and not PURE_VAT_LINE.match(b['text'])
+               for b in group):
+            return [row]
+        text = ' '.join(b['text'] for b in group)
+        item = parse_product_row(text)
+        if (not item or item['name'] == 'Товар' or item['price'] <= 0
+                or abs(item['quantity'] * item['price'] - item['total']) > 0.01):
+            return [row]
+    return groups
+
+
+def _split_header_product_row(row: list) -> list:
+    # Удаляем только самостоятельные блоки заголовков, не части названий.
+    labels = {'НАИМЕНОВАНИЕ', 'НАЙМЕНОВАНИЕ', 'НАИМ. ПР.', 'НАИМ ПР', 'НДС', 'НАС',
+              'КОЛ-ВО', 'КОЛИЧ.', 'КОЛИЧЕСТВО', 'ЦЕНА', 'СТОИМОСТЬ'}
+    header = [b for b in row if normalize_header(b['text']).strip() in labels]
+    if (len(header) < 3 or not _is_product_zone_header(' '.join(b['text'] for b in header))
+            or not all('y_center' in b and 'x_min' in b for b in row)):
+        return [row]
+    rest = [b for b in row if b not in header]
+    # Иногда OCR объединяет количество и цену в один блок. Для проверки
+    # шапки выделяем их как логические токены с той же вертикалью.
+    # Горизонтальный порядок известен из текста блока.
+    expanded = []
+    for b in rest:
+        text = normalize_ocr(b['text']).strip()
+        m = _PURCHASE_QTY.match(text)
+        if m and m.group('mult') and _PRODUCT_PRICE_PATTERN.fullmatch(text[m.end():].strip()):
+            expanded.extend([dict(b, text=text[:m.end()].strip()),
+                             dict(b, text=text[m.end():].strip(), x_min=b['x_min'] + 1)])
+        else:
+            expanded.append(b)
+    groups = _split_product_row(expanded)
+    for group in groups:
+        quantities = [b for b in group if (m := _PURCHASE_QTY.fullmatch(normalize_ocr(b['text']).strip())) and m.group('mult')]
+        if len(quantities) != 1:
+            return [row]
+        anchor = quantities[0]
+        names = [b for b in group if b['x_min'] < anchor['x_min'] and len(re.findall(r'[А-Яа-яA-Za-z]', b['text'])) >= 5 and not PURE_VAT_LINE.match(b['text'])]
+        prices = [b for b in group if b['x_min'] > anchor['x_min'] and _PRODUCT_PRICE_PATTERN.fullmatch(b['text'].strip())]
+        if (len(names) != 1 or len(prices) != 2 or len(group) < 4
+                or any(abs(b['y_center'] - anchor['y_center']) > 7 for b in group)
+                or any(b not in names + prices + quantities and not PURE_VAT_LINE.match(b['text']) for b in group)):
+            return [row]
+        item = parse_product_row(' '.join(b['text'] for b in group))
+        if not item or item['name'] == 'Товар' or item['price'] <= 0 or abs(item['quantity'] * item['price'] - item['total']) > 0.01:
+            return [row]
+    return [header] + groups if rest else [row]
+
+
+def split_merged_product_rows(rows: list) -> list:
+    # Не меняем общую группировку: проверяем только товарную зону.
+    result = []
+    in_zone = False
+    for index, row in enumerate(rows):
+        text = ' '.join(b['text'] for b in row)
+        if not in_zone:
+            if _is_product_zone_header(text):
+                result.extend(_split_header_product_row(row))
+                in_zone = True
+            else:
+                result.append(row)
+            continue
+        result.extend(_split_product_row(row))
+        if any(m in normalize_header(text) for m in ZONE_END_MARKERS):
+            result.extend(rows[index + 1:])
+            break
+    return result
 
 
 # ============================================================

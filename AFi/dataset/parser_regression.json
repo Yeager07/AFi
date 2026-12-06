@@ -1,15 +1,12 @@
 {
   "count": 50,
-  "internal_warnings": [
-    "042_Monetka_7"
-  ],
+  "internal_warnings": [],
   "calculation_warnings": [],
   "calculation_unverified": [
     "005_Bilet_3",
     "006_Bilet_4",
     "024_Magnit_1",
-    "029_Monetka_10",
-    "042_Monetka_7"
+    "029_Monetka_10"
   ],
   "before": {
     "match": 39,
@@ -18,8 +15,8 @@
     "inferred": 5
   },
   "after": {
-    "match": 45,
-    "inferred": 5
+    "match": 46,
+    "inferred": 4
   },
   "regressions": [],
   "improvements": [
@@ -45,6 +42,7 @@
     "042_Monetka_7",
     "043_Monetka_8",
     "044_Monetka_9",
+    "045_Monetla_18",
     "048_Perevod_1",
     "049_Pyaterochka_1"
   ],
@@ -56,6 +54,7 @@
     "032_Monetka_13",
     "034_Monetka_15",
     "040_Monetka_5",
+    "042_Monetka_7",
     "048_Perevod_1"
   ],
   "receipts": [
@@ -1937,34 +1936,9 @@
       "slug": "042_Monetka_7",
       "baseline_status": "inferred",
       "baseline_sum": 603.65,
-      "status": "inferred",
+      "status": "match",
       "items_equal": false,
-      "warnings": [
-        {
-          "index": 1,
-          "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ 1.000ШТ.X",
-          "quantity": 1.0,
-          "price": 89.99,
-          "total": 69.99,
-          "calculated": 89.99
-        },
-        {
-          "index": 2,
-          "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000ШТ.X",
-          "quantity": 1.0,
-          "price": 74.99,
-          "total": 69.99,
-          "calculated": 74.99
-        },
-        {
-          "index": 4,
-          "name": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ ЯБЛОКИ ГОЛДЕН, КГ 1.000UT.X",
-          "quantity": 0.958,
-          "price": 159.99,
-          "total": 143.69,
-          "calculated": 153.27
-        }
-      ],
+      "warnings": [],
       "baseline_warnings": [
         {
           "index": 1,
@@ -1993,23 +1967,37 @@
       ],
       "error": null,
       "receipt_type": "products",
-      "items_count": 5,
-      "items_sum": 603.65,
-      "total_found": null,
+      "items_count": 9,
+      "items_sum": 1013.61,
+      "total_found": 1013.61,
       "items": [
         {
-          "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ 1.000ШТ.X",
-          "name_raw": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/ КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ 1.000ШТ.X",
+          "name": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/",
+          "name_raw": "РИС КРУГЛОЗЕРНИ УВЕЛКА К/",
           "quantity": 1.0,
           "price": 89.99,
+          "total": 89.99
+        },
+        {
+          "name": "КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ",
+          "name_raw": "КРУПА ГРЕЧНЕВАЯ ЯДРИЦА УВЕ",
+          "quantity": 1.0,
+          "price": 69.99,
           "total": 69.99
         },
         {
-          "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000ШТ.X",
-          "name_raw": "МАКАРОННЫЕ ИЗДЕЛИЯ МАКФА В БАТОН МОЛОЧНЫИ НАРЕЗКА П/П 1.000ШТ.X",
+          "name": "МАКАРОНЫ ИЗДЕЛИЯ МАКФА В",
+          "name_raw": "МАКАРОННЫЕ ИЗДЕЛИЯ МАКФА В",
+          "quantity": 1.0,
+          "price": 69.99,
+          "total": 69.99
+        },
+        {
+          "name": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П",
+          "name_raw": "БАТОН МОЛОЧНЫИ НАРЕЗКА П/П",
           "quantity": 1.0,
           "price": 74.99,
-          "total": 69.99
+          "total": 74.99
         },
         {
           "name": "ЯИЦО КУРИНОЕ С1/СО УПАК. 1",
@@ -2019,10 +2007,17 @@
           "total": 119.99
         },
         {
-          "name": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ ЯБЛОКИ ГОЛДЕН, КГ 1.000UT.X",
-          "name_raw": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ ЯБЛОКО ГОЛДЕН, КГ 1.000UT.X",
-          "quantity": 0.958,
+          "name": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ",
+          "name_raw": "КОЛБАСА СЕРВЕЛАТ ЗЕРНИСТЫИ",
+          "quantity": 1.0,
           "price": 159.99,
+          "total": 159.99
+        },
+        {
+          "name": "ЯБЛОКИ ГОЛДЕН, КГ",
+          "name_raw": "ЯБЛОКО ГОЛДЕН, КГ",
+          "quantity": 0.958,
+          "price": 149.99,
           "total": 143.69
         },
         {
@@ -2031,14 +2026,21 @@
           "quantity": 1.0,
           "price": 199.99,
           "total": 199.99
+        },
+        {
+          "name": "СМЕСЬ МАГГИ НА ВТОРОЕ НЕЖН",
+          "name_raw": "СМЕСЬ МАГГИ НА ВТОРОЕ НЕЖН",
+          "quantity": 1.0,
+          "price": 84.99,
+          "total": 84.99
         }
       ],
-      "receipt_total": null,
-      "calculated_sum": 638.23,
-      "calculated_diff": null,
+      "receipt_total": 1013.61,
+      "calculated_sum": 1013.61,
+      "calculated_diff": 0.0,
       "calculation_warning": false,
-      "internal_diff": 34.58,
-      "internal_warning": true
+      "internal_diff": 0.0,
+      "internal_warning": false
     },
     {
       "slug": "043_Monetka_8",
@@ -2184,21 +2186,98 @@
       "baseline_status": "match",
       "baseline_sum": 1969.76,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
-      "receipt_type": "transfer",
-      "items_count": 1,
+      "receipt_type": "products",
+      "items_count": 12,
       "items_sum": 1969.76,
       "total_found": 1969.76,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "МИНИ-КЕКСЫ ЮБИЛЕЙНОЕ С КУС",
+          "name_raw": "МИНИ-КЕКСЫ ИБИЛЕЙНОЕ С КУС",
           "quantity": 1.0,
-          "price": 1969.76,
-          "total": 1969.76
+          "price": 139.99,
+          "total": 139.99
+        },
+        {
+          "name": "РИС КРУГЛОЗЕРНЫИ УВЕЛКА К/",
+          "name_raw": "РИС КРУГЛОЗЕРНЫИ УВЕЛКА К/",
+          "quantity": 1.0,
+          "price": 89.99,
+          "total": 89.99
+        },
+        {
+          "name": "МОЛОКО ПИТЬЕВОЕ ПАСТЕРИЗОВ",
+          "name_raw": "МОЛОКО ПИТЬЕВОЕ ПАСТЕРИЗОВ",
+          "quantity": 1.0,
+          "price": 104.99,
+          "total": 104.99
+        },
+        {
+          "name": "ФАРШ КЛАССИЧЕСКИЙ ОХЛ. ПОТ",
+          "name_raw": "ФАРШ КЛАССИЧЕСКИЙ ОХЛ. ПОТ",
+          "quantity": 1.0,
+          "price": 199.99,
+          "total": 199.99
+        },
+        {
+          "name": "МАКАРОННИЕ ИЗДЕЛИЯ МАКФА В",
+          "name_raw": "МАКАРОННИЕ ИЗДЕЛИЯ МАКФА В",
+          "quantity": 1.0,
+          "price": 69.99,
+          "total": 69.99
+        },
+        {
+          "name": "ОСВЕХАМЦИЕ ЛЕДЕНЦИ УО-МОЕ",
+          "name_raw": "ОСВЕХАМЦИЕ ЛЕДЕНЦИ УО-МОЕ",
+          "quantity": 1.0,
+          "price": 69.99,
+          "total": 69.99
+        },
+        {
+          "name": "СИР ТИЛЬЗИТЕР 45% 400Г. БЕ [H+] 9524",
+          "name_raw": "СИР ТИЛЬЗИТЕР 45% 400Г. БЕ [H+] 9524",
+          "quantity": 1.0,
+          "price": 349.99,
+          "total": 349.99
+        },
+        {
+          "name": "COYС ШPИPA4A LUCKY TIGER П [H+] 8851",
+          "name_raw": "COYС ШPИPA4A LUCKY TIGER П [H+] 8851",
+          "quantity": 1.0,
+          "price": 139.99,
+          "total": 139.99
+        },
+        {
+          "name": "ФИЛЕ ЦЫПЛЕНКА-БРОИЛЕРА ОХЛ",
+          "name_raw": "ФИЛЕ ЦЫПЛЕНКА-БРОИЛЕРА ОХЛ",
+          "quantity": 0.664,
+          "price": 419.99,
+          "total": 278.87
+        },
+        {
+          "name": "ЧЕБУПИЦЦА ПЕПЛЕРОНИ 250Г",
+          "name_raw": "ЧЕБУПИЦЦА ПЕПЛЕРОНИ 250Г",
+          "quantity": 1.0,
+          "price": 159.99,
+          "total": 159.99
+        },
+        {
+          "name": "ХОТСТЕРИ ВАСАБИ И ЧИЛИ 230",
+          "name_raw": "ХОТСТЕРИ ВАСАБИ И ЧИЛИ 230",
+          "quantity": 1.0,
+          "price": 149.99,
+          "total": 149.99
+        },
+        {
+          "name": "ВИНОГРАД РЕД ГЛОБ. КГ",
+          "name_raw": "ВИНОГРАД РЕД ГЛОБ. КГ",
+          "quantity": 0.864,
+          "price": 249.99,
+          "total": 215.99
         }
       ],
       "receipt_total": 1969.76,
