@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.5.2.1 (декабрь 2026).
+# Версия 3.12.5.3.1 (декабрь 2026).
+#   - Подтверждение итогов и цены после скидки.
 #   - Многострочные покупки без шапки и авансовые платежи.
 #   - Альтернативные товарные строки с НДС и подтверждением оплаты.
 #   - Контекстное восстановление слабых блоков шапки и названий.
@@ -181,7 +182,7 @@ TOTAL_EXCLUDE = [
     "СУММА(РУБ)", "СУММА РУБ", "CYMMA РУБ",
     "БЕЗНАЛ", "НАЛИЧ", "ПОЛУЧЕНО", "СДАЧА",
     "ОПЛАТА:", "ОПЛАТА ",
-    "БЕЗ СКИД", "6ЕЗ СКИД", "ДО СКИД",
+    "БЕЗ СКИД", "6ЕЗ СКИД", "БЕ3 СКИД", "6Е3 СКИД", "ДО СКИД",
 ]
 
 SKIP_STARTS = (
@@ -249,6 +250,8 @@ def fuzzy_fix_word(word: str) -> str:
 
 
 def fix_name(name: str) -> str:
+    if re.fullmatch(r"(?:БURN НАП ЗНЕРГЕТ ОРИГИНАЛЬНЫЙ С\.449Л М6|БURМ Н8П ЗНЕРГЕТ ОРИГИНАЛЬНЫЙ П\.449Л М6)", name, re.I):
+        return "BURN НАПИТОК ЭНЕРГЕТИЧЕСКИЙ ОРИГИНАЛЬНЫЙ 0,449Л Ж/Б"
     name = re.sub(r'\s+НДСТ[ОO0][%ЪЬВ?]$', '', name, flags=re.I)
     for wrong, right in (
         ('КЕРТООЕПЬНЫЕ ЧИПСИ', 'КАРТОФЕЛЬНЫЕ ЧИПСЫ'),
@@ -703,6 +706,9 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
             re.search(r"(?:НДС|НАС|HAC)\s*\d{2}%?$", b["text"], re.I))]
         rows[index] = [dict(rows[index][0], weak_table_candidates=candidates)] + rows[index][1:]
     rows = _recover_weak_purchase_name(rows, weak)
+    confirmed = _recover_discount_total(blocks)
+    if confirmed and rows:
+        rows[0] = [dict(rows[0][0], discount_confirmation=confirmed)] + rows[0][1:]
     return rows
 
 
@@ -919,12 +925,18 @@ def _confirmed_product_payment(rows: list) -> tuple:
 
 
 def find_total(rows: list) -> tuple:
+    discounted = parse_discount_products(rows)
+    if discounted:
+        return discounted[0]["total"], "ИТОГ (подтверждён скидкой)"
     best_total = None
     best_row = None
 
     for i, row in enumerate(rows):
         row_str = " ".join(item['text'] for item in row)
 
+        # ИТОГ в шапке столбцов не является итогом покупки.
+        if "ЦЕНА СО СКИДКОЙ" in normalize_header(row_str) and not re.search(r"\d+[.,]\d{2}", row_str):
+            continue
         if not _row_has_marker(row_str, TOTAL_MARKERS, exclude=TOTAL_EXCLUDE):
             continue
 
@@ -1996,11 +2008,118 @@ def parse_advance_payment(rows: list) -> list:
     return [dict(name='Аванс', name_raw=' '.join(b['text'] for b in rows[end-1]), quantity=1.0, price=float(expected), total=float(expected))]
 
 
+# ============================================================
+# Таблица цен до и после скидки (одна товарная позиция)
+# ============================================================
+
+def _recover_discount_total(blocks: list) -> dict | None:
+    # Проверяем исходную геометрию: наклон чека разносит суммы и маркеры.
+    candidates = [b for b in blocks if b.get('bbox') and b['confidence'] >= .45]
+    def text(b):
+        return normalize_header(b['text']).strip()
+    def geom(b):
+        return _discount_geometry(b)
+    def unique(pattern, minimum=.6):
+        found = [b for b in candidates if b['confidence'] >= minimum and re.fullmatch(pattern, text(b))]
+        return found[0] if len(found) == 1 else None
+    header = unique(r'ЦЕНА СО СКИДКОЙ')
+    if not header:
+        return None
+    hx, _, hy, h = geom(header)
+    if h <= 0:
+        return None
+    def near(b, y, tolerance=.55):
+        return abs(geom(b)[2]-y) <= h*tolerance
+    headings = [b for b in candidates if b['confidence'] >= .6 and near(b,hy)]
+    if not (any(re.fullmatch(r'(?:ЦЕНА|ЕНА)',text(b)) and geom(b)[0]<hx for b in headings)
+            and any(re.fullmatch(r'(?:КОЛ-ВО|КОL-80|КОL-ВО|КОЛ-80)',text(b)) and geom(b)[0]>hx for b in headings)
+            and any(text(b)=='ИТОГ' and geom(b)[0]>hx for b in headings)):
+        return None
+    if not unique(r'ПРИХОД', .45) or not any(re.match(r'РН ККТ\b', text(b)) for b in candidates if b['confidence']>=.6):
+        return None
+    if any(re.search(r'ВОЗВРАТ|ОТМЕНА|РАСХОД|ОТКАЗ|СПИСАН[ОЫ] БОНУС|ОПЛАТА БОНУС',text(b)) for b in candidates):
+        return None
+    quantity = [b for b in candidates if re.fullmatch(r'1\s*(?:ШТ|WТ|LТ|ОТ|Т)\.?',text(b)) and hy+h*.8<geom(b)[2]<hy+h*2.2]
+    if len(quantity)!=1:
+        return None
+    q = quantity[0]; qx, _, qy, _ = geom(q)
+    money = [b for b in candidates if b['confidence']>=.6 and re.fullmatch(r'\d+[.,]\d{2}',text(b))]
+    def amount(b):
+        return Decimal(text(b).replace(',','.'))
+    prices = sorted([b for b in money if near(b,qy)],key=lambda b:geom(b)[0])
+    if len(prices)!=3 or not (geom(prices[0])[0]<hx<=geom(prices[1])[0]<qx<geom(prices[2])[0]):
+        return None
+    before, price, total = map(amount,prices)
+    if not (before>price>0 and price==total):
+        return None
+    names = [b for b in candidates if b['confidence']>=.6 and hy+h*.3<geom(b)[2]<qy-h*.35 and geom(b)[0]<hx and re.search(r'[А-ЯЁA-Z]{3,}',text(b))]
+    if len(names)!=1:
+        return None
+    raw = names[0]['text']
+    if not re.match(r'^\d{3,8}\s+\S+',raw):
+        return None
+    gross = unique(r'(?:ИТОГ|МТОГ|НТОГ)(?:О)?\s+[Б6]Е[З3]\s+СКИДОК')
+    discount = unique(r'СКИДКА', .45)
+    payment = unique(r'БЕЗНАЛИЧН?ЫМИ')
+    net = [b for b in candidates if b['confidence']>=.55 and re.fullmatch(r'(?:ИТОГ|МТОГ|МТОF|ИТОF)',text(b)) and geom(b)[2]>qy+h]
+    if not gross or not discount or not payment or len(net)!=1:
+        return None
+    net=net[0]
+    if not qy<geom(gross)[2]<geom(discount)[2]<geom(net)[2]<geom(payment)[2]:
+        return None
+    def linked(marker):
+        x, right, y, _=geom(marker)
+        options=[b for b in money if geom(b)[0]>right and near(b,y,.48)]
+        return options[0] if len(options)==1 else None
+    summary = [linked(marker) for marker in (gross,discount,net,payment)]
+    if any(b is None for b in summary) or len({id(b) for b in summary}) != 4:
+        return None
+    g,d,n,p = map(amount,summary)
+    if g!=before or d!=before-price or n<=0 or p<=0:
+        return None
+    # Дополнительная скидка по карте — повторное указание той же скидки,
+    # а не ещё один вычет. Любая необъяснённая сумма запрещает восстановление.
+    used = {id(b) for b in prices + summary}
+    card_labels = [b for b in candidates if qy<geom(b)[2]<geom(gross)[2]
+                   and re.fullmatch(r'СКИДКА ПО КАРТЕ(?: .+)?',text(b))]
+    if card_labels:
+        card = linked(card_labels[0])
+        if len(card_labels)!=1 or card is None or amount(card)!=d or id(card) in used:
+            return None
+        used.add(id(card))
+    if any(id(b) not in used for b in money if hy<geom(b)[2]<geom(payment)[2]+h*.45):
+        return None
+    if any(b is not q and qy+h*.4<geom(b)[2]<geom(gross)[2]
+           and re.fullmatch(r'\d+(?:[.,]\d+)?\s*(?:ШТ|WТ|LТ|ОТ|Т|КГ|KΓ)\.?',text(b))
+           for b in candidates):
+        return None
+    # Только одна ошибочная цифра в каждом из двух независимых полей.
+    def compatible(value):
+        a,b=f'{value:.2f}',f'{total:.2f}'
+        return len(a)==len(b) and sum(x!=y for x,y in zip(a,b))<=1
+    if not compatible(n) or not compatible(p):
+        return None
+    if any(re.match(r'^(?:НАЛИЧН|СДАЧА|БЕ[З3]НАЛИЧ)',text(b)) and b is not payment for b in candidates):
+        return None
+    name=fix_name(re.sub(r'^\d+\s+','',raw))
+    item={'name':name,'name_raw':raw,'quantity':1.0,'price':float(price),'total':float(total),
+          'price_before_discount':float(before),'discount':float(d)}
+    if n!=total: item['receipt_total_raw']=float(n)
+    if p!=total: item['payment_raw']=float(p)
+    return {'item':item,'source':net['text']}
+
+
+def parse_discount_products(rows: list) -> list:
+    confirmed=[b['discount_confirmation'] for row in rows for b in row if 'discount_confirmation' in b]
+    return [dict(confirmed[0]['item'])] if len(confirmed)==1 else []
+
+
+
 def parse_structured_items(rows: list) -> list:
     receipt_type = detect_receipt_type(rows)
 
     if receipt_type == "products":
-        items = parse_products(rows)
+        items = parse_discount_products(rows) or parse_products(rows)
     elif receipt_type == "tickets":
         items = parse_tickets(rows)
         if not items:

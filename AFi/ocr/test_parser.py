@@ -23,6 +23,8 @@ DEFAULT_AUDIT = Path(__file__).resolve().parent.parent / 'dataset' / 'audit'
 MATCH_TOLERANCE_RUB = 2.0
 MATCH_TOLERANCE_PCT = 0.01
 ITEM_TOLERANCE_RUB = 0.01
+# Независимые эталоны по оригиналам фотографий; старый аудит не переписываем.
+VERIFIED_RECEIPT_TOTALS = {'025_Magnit_2': Decimal('129.99')}
 SUCCESS = {'match', 'inferred'}
 STATUSES = ('match', 'inferred', 'mismatch', 'empty', 'error')
 LABELS = {'match': 'OK', 'inferred': 'INFERRED', 'mismatch': 'MISMATCH',
@@ -131,6 +133,14 @@ def run_receipt(audit_dir: Path, baseline: dict, parser) -> dict:
             tolerance = max(MATCH_TOLERANCE_RUB, total * MATCH_TOLERANCE_PCT)
             status = 'match' if abs(items_sum - total) <= tolerance else 'mismatch'
 
+        verified_total = VERIFIED_RECEIPT_TOTALS.get(slug)
+        if verified_total is not None:
+            verified_match = (total is not None and Decimal(str(total)) == verified_total
+                              and Decimal(str(items_sum)) == verified_total)
+            result.update(verified_total=float(verified_total), verified_total_matches=verified_match)
+            if not verified_match:
+                status = 'mismatch'
+
         result.update(status=status, receipt_type=receipt_type,
                       items_count=len(items), items_sum=items_sum,
                       total_found=total, items_equal=compare_items(expected, items),
@@ -183,6 +193,9 @@ def main() -> int:
         print(f"{r['slug']}: {LABELS[r['baseline_status']]} -> {LABELS[r['status']]}"
               f" | {r.get('items_count', 0)} поз. | {r.get('items_sum', 0):.2f} RUB"
               f" |{flag} | warnings: {len(r['warnings'])}")
+        if 'verified_total' in r:
+            print(f"  Эталон по фотографии: {r['verified_total']:.2f} RUB — "
+                  + ('OK' if r['verified_total_matches'] else 'MISMATCH'))
         if r['error']:
             print(f"  {r['error']}")
         elif r.get('calculation_warning'):
@@ -231,7 +244,7 @@ def main() -> int:
     print(f'Отчёт: {output}')
     if after['error']:
         return 2
-    if regressions or (args.strict and (changed or status_changes)):
+    if regressions or any(r.get('verified_total_matches') is False for r in results) or (args.strict and (changed or status_changes)):
         return 1
     return 0
 
