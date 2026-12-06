@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.11.1 (декабрь 2026).
+# Версия 3.11.2 (декабрь 2026).
+#   - Контекстная нормализация названий и очистка кодов маркировки.
 #   - Восстановление повреждённого маркера ИТОГ при подтверждении оплатой.
 #   - Исключение налоговой строки из товаров.
 #   - Учёт НДС рядом с количеством в многострочной позиции.
@@ -63,6 +64,14 @@ OCR_PHRASE_FIXES = {
     "LOUE IS OCBEXANUME KONOETH": "LOVE IS ОСВЕЖАЮЩИЕ КОНФЕТЫ",
     "LOVE IS ОСВЕXANUME": "LOVE IS ОСВЕЖАЮЩИЕ",
     "ЧОКО БОМ": "ЧОКО БОЙ",
+    "ФАРИ КЛАССИЧЕСКИЙ": "ФАРШ КЛАССИЧЕСКИЙ",
+    "БАТОН НОЛОЧНЫЙ": "БАТОН МОЛОЧНЫЙ",
+    "СИР ТИЛЬЗИТЕР": "СЫР ТИЛЬЗИТЕР",
+    "ОСВЕХАМЦИЕ ЛЕДЕНЦИ": "ОСВЕЖАЮЩИЕ ЛЕДЕНЦЫ",
+    "COYC ШPИPA4A": "СОУС ШРИРАЧА",
+    "COYС ШPИPA4A": "СОУС ШРИРАЧА",
+    "РИС КРУГЛОЗЕРНЫИ": "РИС КРУГЛОЗЕРНЫЙ",
+    "СЕРВЕЛАТ ЗЕРНИСТИИ": "СЕРВЕЛАТ ЗЕРНИСТЫЙ",
 }
 
 COMMON_PRODUCTS = [
@@ -228,13 +237,18 @@ def fuzzy_fix_word(word: str) -> str:
 
 
 def fix_name(name: str) -> str:
+    # Удаляем только явную служебную маркировку в конце названия.
+    # name_raw остаётся прежним; номера и масса упаковки не затрагиваются.
+    name = re.sub(r"\s+\[(?:[HMНМ]\+|[HMНМ]|[HMНМ]1\+|1\+)\]\s*\d{4}\s*$", "", name, flags=re.IGNORECASE)
     for source, target in OCR_PHRASE_FIXES.items():
         name = re.sub(r"(?<!\w)" + re.escape(source) + r"(?!\w)",
                       lambda _: target, name, flags=re.IGNORECASE)
     words = name.split()
     fixed = []
-    for w in words:
-        if w in PROTECTED_WORDS:
+    for index, w in enumerate(words):
+        if w.upper() == "МАКАРОННЫЕ" and index + 1 < len(words) and words[index + 1].upper() == "ИЗДЕЛИЯ":
+            fixed.append(w)
+        elif w in PROTECTED_WORDS:
             fixed.append(w)
         elif w in OCR_FIXES:
             fixed.append(OCR_FIXES[w])
