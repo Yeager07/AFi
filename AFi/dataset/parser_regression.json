@@ -5,8 +5,7 @@
   "calculation_unverified": [
     "005_Bilet_3",
     "006_Bilet_4",
-    "024_Magnit_1",
-    "029_Monetka_10"
+    "024_Magnit_1"
   ],
   "before": {
     "match": 39,
@@ -15,8 +14,8 @@
     "inferred": 5
   },
   "after": {
-    "match": 46,
-    "inferred": 4
+    "match": 47,
+    "inferred": 3
   },
   "regressions": [],
   "improvements": [
@@ -33,6 +32,7 @@
     "012_Chijik_2",
     "014_Energy_1",
     "028_Monetka_1",
+    "029_Monetka_10",
     "030_Monetka_11",
     "032_Monetka_13",
     "034_Monetka_15",
@@ -51,6 +51,7 @@
     "006_Bilet_4",
     "012_Chijik_2",
     "014_Energy_1",
+    "029_Monetka_10",
     "032_Monetka_13",
     "034_Monetka_15",
     "040_Monetka_5",
@@ -1220,29 +1221,29 @@
       "slug": "029_Monetka_10",
       "baseline_status": "inferred",
       "baseline_sum": 9.18,
-      "status": "inferred",
-      "items_equal": true,
+      "status": "match",
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
       "items_count": 1,
-      "items_sum": 9.18,
-      "total_found": null,
+      "items_sum": 100.98,
+      "total_found": 100.98,
       "items": [
         {
-          "name": "ЕКПЮЧАЯ НАЛОГИ: СУММА Е",
-          "name_raw": "ЕКПЮЧАЯ НАЛОГИ: СУММА Е",
-          "quantity": 1.0,
-          "price": 9.18,
-          "total": 9.18
+          "name": "КАРТОФЕЛЬ КГ",
+          "name_raw": "АРТОФЕЛЬ КГ",
+          "quantity": 2.02,
+          "price": 49.99,
+          "total": 100.98
         }
       ],
-      "receipt_total": null,
-      "calculated_sum": 9.18,
-      "calculated_diff": null,
+      "receipt_total": 100.98,
+      "calculated_sum": 100.98,
+      "calculated_diff": -0.0,
       "calculation_warning": false,
-      "internal_diff": 0.0,
+      "internal_diff": -0.0,
       "internal_warning": false
     },
     {
@@ -1398,11 +1399,16 @@
       "total_found": 89.99,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "ЭНЕРГЕТИЧЕСКИЙ НАПИТОК ТОРН",
+          "name_raw": "ЭНЕРГЕТИЧЕСКИЙ НАПИТОК ТОРН",
           "quantity": 1.0,
           "price": 89.99,
-          "total": 89.99
+          "total": 89.99,
+          "price_inferred": true,
+          "ocr_price_tokens": [
+            "39.99",
+            "£9.99"
+          ]
         }
       ],
       "receipt_total": 89.99,

@@ -1,7 +1,12 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.10.1 (декабрь 2026).
+# Версия 3.11.1 (декабрь 2026).
+#   - Восстановление повреждённого маркера ИТОГ при подтверждении оплатой.
+#   - Исключение налоговой строки из товаров.
+#   - Учёт НДС рядом с количеством в многострочной позиции.
+#   - Объединение разнесённых названия, количества и цен.
+#   - Сохранение имени единственного товара при подтверждённой сумме чека.
 #   - Отделение первого товара от шапки таблицы.
 #   - Приоритет подтверждённого кассового чека над посторонним переводом.
 #   - ИТОГ рядом с налогом: подтверждение суммой безналичной оплаты.
@@ -244,10 +249,71 @@ def fix_name(name: str) -> str:
 # Группировка
 # ============================================================
 
+def _repair_fiscal_total_blocks(blocks: list) -> list:
+    # Не снижаем общий порог confidence. Восстанавливаем только известные
+    # OCR-варианты отдельного ИТОГ, если кассовый чек и сумма оплаты
+    # подтверждают его. Исходные блоки остаются неизменными.
+    if not any(re.search(r'КАССОВ(?:ЫЙ|ИЙ) ЧЕК\b', normalize_header(b['text']))
+               for b in blocks if b['confidence'] >= 0.6):
+        return blocks
+    def geometry(b):
+        xs = [p[0] for p in b['bbox']]
+        ys = [p[1] for p in b['bbox']]
+        return min(xs), sum(ys) / len(ys), max(ys) - min(ys)
+    valid = [b for b in blocks if b.get('bbox')]
+    def amounts_near(label):
+        x, y, h = geometry(label)
+        result = []
+        for b in valid:
+            if b['confidence'] < 0.6:
+                continue
+            m = re.fullmatch(r'[. *:]*([0-9]+[.,][0-9]{2})', b['text'].strip())
+            if not m:
+                continue
+            bx, by, _ = geometry(b)
+            if bx > x + h and abs(by - y) <= 0.55 * h:
+                result.append((Decimal(m.group(1).replace(',', '.')), b))
+        return result
+    payments = [b for b in valid if b['confidence'] >= 0.6 and re.fullmatch(
+        r'(?:ОПЛАТА|СГЛАТА|ПАТЯ)\s*:\s*БЕЗНАЛИ-?\s*Ч?Н[ЫИ]МИ[. *:]*',
+        normalize_header(b['text']).strip())]
+    if len(payments) != 1:
+        return blocks
+    payment = payments[0]
+    payment_amounts = amounts_near(payment)
+    if len(payment_amounts) != 1:
+        return blocks
+    pay, pay_block = payment_amounts[0]
+    if pay <= 0:
+        return blocks
+    candidates = []
+    for b in valid:
+        if b['confidence'] < 0.5 or not re.fullmatch(
+                r'ИТ(?:0Г|ОF)[. :]*', normalize_header(b['text']).strip()):
+            continue
+        x, y, h = geometry(b)
+        px, py, _ = geometry(payment)
+        if not (h > 0 and 0 < py - y <= 5 * h and abs(px - x) <= h):
+            continue
+        # Налоговый блок между ИТОГ и оплатой — дополнительный признак.
+        if not any(y < geometry(t)[1] < py and 'НАЛОГИ' in normalize_header(t['text'])
+                   and 'НДС' in normalize_header(t['text']) for t in valid):
+            continue
+        sums = amounts_near(b)
+        if (len(sums) == 1 and sums[0][0] == pay
+                and abs(geometry(sums[0][1])[0] - geometry(pay_block)[0]) <= h):
+            candidates.append(b)
+    if len(candidates) != 1:
+        return blocks
+    target = candidates[0]
+    return [dict(b, text='ИТОГ:', text_raw=b['text'], marker_recovered=True)
+            if b is target else b for b in blocks]
+
+
 def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     clean = []
-    for b in blocks:
-        if b['confidence'] < 0.6 or not b['text'].strip():
+    for b in _repair_fiscal_total_blocks(blocks):
+        if (b['confidence'] < 0.6 and not b.get('marker_recovered')) or not b['text'].strip():
             continue
         if set(b['text']).issubset({'#', '*', '.', ' '}):
             continue
@@ -543,6 +609,10 @@ def find_total(rows: list) -> tuple:
 # ============================================================
 
 def _should_skip_row(row_upper: str) -> bool:
+    # Искажённое «ВКЛЮЧАЯ» не должно превращать налог в товар.
+    if ('НАЛОГИ' in row_upper and re.search(r'СУММ[АЯН]\s+НДС\b', row_upper)
+            and not _purchase_quantity(row_upper)[0]):
+        return True
     if any(row_upper.startswith(s) for s in SKIP_STARTS):
         return True
     if any(s in row_upper for s in SKIP_CONTAINS):
@@ -781,6 +851,106 @@ def split_merged_product_rows(rows: list) -> list:
 # parse_products
 # ============================================================
 
+def _multiline_product_candidate(row: list, next_row: list):
+    # Строго две строки: название + явное количество, затем две цены.
+    # Не используем строки без координат и не перескакиваем через маркеры.
+    if len(row) != 2 or len(next_row) != 2:
+        return None
+    if not all(b.get('bbox') and 'y_center' in b for b in row + next_row):
+        return None
+    name, qty = row
+    qty_text = re.sub(r'^(?:HDC|НДС)\s*(?:10|20|22)[XХ%]\s+', '', qty['text'].strip(), flags=re.IGNORECASE)
+    match = _PURCHASE_QTY.fullmatch(normalize_ocr(qty_text).strip())
+    if not match or not match.group('mult'):
+        return None
+    text = normalize_ocr(name['text'])
+    upper = normalize_header(text)
+    if (len(re.findall(r'[А-Яа-яЁё]', text)) < 5
+            or _should_skip_row(upper) or _is_product_zone_header(text)
+            or any(m in upper for m in ZONE_END_MARKERS)
+            or _PRODUCT_PRICE_PATTERN.search(text)):
+        return None
+    if name['x_min'] >= qty['x_min']:
+        return None
+    heights = [max(p[1] for p in b['bbox']) - min(p[1] for p in b['bbox'])
+               for b in row + next_row]
+    h = max(heights)
+    dy = min(b['y_center'] for b in next_row) - max(b['y_center'] for b in row)
+    if not 0 < dy <= 2 * h or abs(next_row[0]['y_center'] - next_row[1]['y_center']) > h:
+        return None
+    if next_row[0]['x_min'] >= next_row[1]['x_min']:
+        return None
+    parsed_match, quantity = _purchase_quantity(normalize_ocr(qty_text))
+    if parsed_match is None:
+        return None
+    tokens = [b['text'].strip() for b in next_row]
+    return text + ' ' + qty_text, quantity, tokens
+
+
+def _recover_multiline_product(row: list, next_row: list):
+    candidate = _multiline_product_candidate(row, next_row)
+    if not candidate:
+        return None
+    text, quantity, tokens = candidate
+    if not all(re.fullmatch(r'\d+\.\d{2}', t) for t in tokens):
+        return None
+    price, total = map(Decimal, tokens)
+    if price <= 0 or abs(Decimal(str(quantity)) * price - total) > Decimal('0.01'):
+        return None
+    item = parse_product_row(text + ' ' + ' '.join(tokens))
+    return item if item and item['name'] != 'Товар' else None
+
+
+def _recover_single_multiline_name(rows: list):
+    # Только вместо fallback «Чек»: единственный товар, 1 шт., повреждённые
+    # цены, отдельные совпадающие ИТОГ и безналичная оплата. Не изменяем
+    # сумму fallback; явно отмечаем, что цена выведена из суммы документа.
+    lines = [' '.join(b['text'] for b in row) for row in rows]
+    if not any(re.search(r'КАССОВ(?:ЫЙ|ИЙ) ЧЕК\b', normalize_header(t)) for t in lines):
+        return None
+    headers = [i for i,t in enumerate(lines) if _is_product_zone_header(t)]
+    totals = [i for i,t in enumerate(lines) if re.fullmatch(r'ИТОГ(?:О)?[\s:.,]*', normalize_header(t))]
+    if not headers or len(totals) != 1:
+        return None
+    end = totals[0]
+    start = max((i for i in headers if i < end), default=-1)
+    if start < 0:
+        return None
+    zone = rows[start+1:end]
+    # Разрешаем только дополнительные заголовки и коды маркировки.
+    zone = [r for r in zone if not re.fullmatch(r'(?:[ЦСЕ]ЕНА|ЕНА)\s+СТОИМОСТЬ|\[[A-ZА-Я0-9+]+\]\s*\d+', normalize_header(' '.join(b['text'] for b in r)).strip())]
+    if len(zone) != 2:
+        return None
+    candidate = _multiline_product_candidate(*zone)
+    if not candidate:
+        return None
+    text, quantity, tokens = candidate
+    if quantity != 1 or not re.fullmatch(r'\d+\.\d{2}', tokens[0]) or not re.fullmatch(r'[^\w\s.,]\d+\.\d{2}', tokens[1]):
+        return None
+    if end + 1 >= len(lines) or not re.fullmatch(r'[. ]*\d+\.\d{2}', lines[end+1]):
+        return None
+    total = Decimal(lines[end+1].strip('. '))
+    if total <= 0 or find_total(rows)[0] != float(total):
+        return None
+    # Не восстанавливаем цифры OCR: обе повреждённые колонки должны
+    # содержать тот же десятичный хвост, а сумма оплаты — точное ИТОГ.
+    if not all(t.endswith(format(total, '.2f')[1:]) for t in tokens):
+        return None
+    payments = []
+    for i in range(end+2, min(len(lines)-1, end+7)):
+        label = normalize_header(lines[i]).strip()
+        if re.fullmatch(r'(?:ОПЛАТА|СГЛАТА)\s*:\s*БЕЗНАЛИ-?\s*Ч?НЫМИ[. ]*', label) and re.fullmatch(r'[. ]*\d+\.\d{2}', lines[i+1]):
+            payments.append(Decimal(lines[i+1].strip('. ')))
+    if payments != [total]:
+        return None
+    item = parse_product_row(text + f' {total:.2f} {total:.2f}')
+    if not item or item['name'] == 'Товар':
+        return None
+    item['price_inferred'] = True
+    item['ocr_price_tokens'] = tokens
+    return item
+
+
 def parse_products(rows: list) -> list:
     items = []
     in_zone = False
@@ -792,7 +962,10 @@ def parse_products(rows: list) -> list:
         if authoritative_total != payment_total:
             payment_total = payment_boundary = None
 
+    consumed = set()
     for index, row in enumerate(rows):
+        if index in consumed:
+            continue
         # Подтверждённая отдельная сумма завершает товарную зону.
         if payment_boundary is not None and index == payment_boundary:
             break
@@ -806,6 +979,14 @@ def parse_products(rows: list) -> list:
 
         if any(m in upper for m in ZONE_END_MARKERS):
             break
+
+        if index + 1 < len(rows) and index + 1 != payment_boundary:
+            merged = _recover_multiline_product(row, rows[index + 1])
+            if merged:
+                items.append(merged)
+                consumed.add(index + 1)
+                last_name = None
+                continue
 
         item = parse_product_row(row_str, last_name=last_name)
         if item:
@@ -1048,6 +1229,11 @@ def parse_structured_items(rows: list) -> list:
         items = parse_products(rows)
     else:
         items = []
+
+    if not items and receipt_type == "products":
+        recovered = _recover_single_multiline_name(rows)
+        if recovered:
+            items = [recovered]
 
     items = aggregate_duplicates(items)
 
