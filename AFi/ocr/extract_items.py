@@ -1,7 +1,9 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.2.2 (декабрь 2026).
+# Версия 3.12.3.1 (декабрь 2026).
+#   - Контекстное восстановление слабых блоков шапки и названий.
+#   - Восстановление повреждённой или разнесённой шапки таблицы скидок.
 #   - Контекстная нормализация названий формата цена * количество.
 #   - Поддержка OCR-вариантов формата цена * количество и подтверждения оплаты.
 #   - Ограниченное восстановление заголовка таблицы и контекстных названий.
@@ -251,6 +253,7 @@ def fix_name(name: str) -> str:
     for source, target in OCR_PHRASE_FIXES.items():
         name = re.sub(r"(?<!\w)" + re.escape(source) + r"(?!\w)",
                       lambda _: target, name, flags=re.IGNORECASE)
+    name = re.sub(r"(?<!\w)МаHдаpиHы(?!\w)", "Мандарины", name, flags=re.I)
     words = name.split()
     fixed = []
     for index, w in enumerate(words):
@@ -410,6 +413,92 @@ def _repair_weak_total_blocks(blocks: list) -> list:
                  confirmed_total=float(pay)) if b is target else b for b in blocks]
 
 
+def _discount_geometry(block):
+    xs, ys = zip(*block['bbox'])
+    return min(xs), max(xs), sum(ys) / len(ys), max(ys) - min(ys)
+
+
+def _repair_discount_header_blocks(rows, weak):
+    # Восстанавливаем столбцы только между известными частями шапки.
+    result = list(rows)
+    for i in range(1, min(len(rows)-1, 5)):
+        text = normalize_header(' '.join(b['text'] for b in rows[i]))
+        if text != 'ЦЕНА ДО СКИДКИ СКИДКА' or len(rows[i+1]) != 1:
+            continue
+        end = rows[i+1][0]
+        if normalize_header(end['text']) != 'ИТОГО':
+            continue
+        if not any('ЧЕК/ПРИХОД' in normalize_header(b['text']) for row in rows[:i] for b in row):
+            continue
+        _, left, y, h = _discount_geometry(rows[i][-1])
+        right, _, ey, eh = _discount_geometry(end)
+        candidates = []
+        for b in weak:
+            x, xmax, by, bh = _discount_geometry(b)
+            if not (left <= x < xmax <= right and abs(by-y) <= h and abs(by-ey) <= eh):
+                continue
+            label = normalize_header(b['text'])
+            if label in ('ЦЕНА', 'UЕНА'):
+                candidates.append(('ЦЕНА', b))
+            elif label in ('КОЛ-ВО', 'КОN-В0', 'КОN-ВО', 'КОП-В0', 'КОП-ВО'):
+                candidates.append(('КОЛ-ВО', b))
+        if [t for t,b in candidates].count('ЦЕНА') != 1 or [t for t,b in candidates].count('КОЛ-ВО') > 1:
+            continue
+        restored = [dict(b, text=t, text_raw=b['text'], header_recovered=True,
+                         x_min=_discount_geometry(b)[0], y_center=_discount_geometry(b)[2]) for t,b in candidates]
+        result[i] = sorted(rows[i] + restored, key=lambda b:b['x_min'])
+    return result
+
+
+def _recover_weak_product_names(rows, weak):
+    # Только таблица скидок с явным итогом и подтверждённой оплатой.
+    lines = [normalize_header(' '.join(b['text'] for b in r)) for r in rows]
+    if not any('ЧЕК/ПРИХОД' in t for t in lines[:3]):
+        return rows
+    headers = [i for i,t in enumerate(lines[:5]) if re.search(r'Д[О0] СКИДКИ', t) and 'ИТОГО' in t]
+    if len(headers) != 1:
+        return rows
+    end = next((i for i,t in enumerate(lines) if re.fullmatch(r'ИТОГ(?:О)? \d+\.\d{2}', t)), None)
+    if end is None or end+1 >= len(rows):
+        return rows
+    pay = re.fullmatch(r'[Б6]ЕЗНАЛИЧНЫМИ (\d+\.\d{2}) НАЛИЧНЫМИ 0\.00', lines[end+1])
+    if not pay or Decimal(pay[1]) != Decimal(lines[end].split()[-1]):
+        return rows
+    result = list(rows)
+    for i in range(headers[0]+1, end-1):
+        row = rows[i]
+        if len(row) != 1 or not re.fullmatch(r'1\s*(?:КГ|KГ|KΓ|KG)', row[0]['text'], re.I):
+            continue
+        calc = normalize_ocr(' '.join(b['text'] for b in rows[i+1]))
+        prices = _extract_prices_from_row(calc)
+        qty, quantity = _purchase_quantity(calc)
+        if (not qty or len(prices) != 3 or not re.match(r'^(?:НДС|HAC|НАС)\s*\d', calc, re.I)
+                or abs(Decimal(str(quantity))*Decimal(str(prices[-2]))-Decimal(str(prices[-1]))) > Decimal('0.01')):
+            continue
+        x, _, y, h = _discount_geometry(row[0])
+        candidates = []
+        for b in weak:
+            bx, ex, by, bh = _discount_geometry(b)
+            name = normalize_header(b['text'])
+            if (not re.fullmatch(r'[А-ЯЁ]{3,}', name) or _should_skip_row(name)
+                    or _is_product_zone_header(name) or any(m in name for m in ZONE_END_MARKERS)):
+                continue
+            if 0 <= x-ex <= .5*h and abs(by-y) <= .5*h and .5*h <= bh <= 1.5*h:
+                candidates.append(b)
+        if len(candidates) == 1:
+            b = candidates[0]
+            result[i] = [dict(b, name_recovered=True, x_min=_discount_geometry(b)[0],
+                              y_center=_discount_geometry(b)[2])] + row
+    # Не принимаем изменение, если изменились финансовые поля или число позиций.
+    before, after = parse_products(rows), parse_products(result)
+    financial = lambda items: [(i['quantity'], i['price'], i['total']) for i in items]
+    if financial(before) != financial(after) or not after or sum(Decimal(str(i['total'])) for i in after) != Decimal(pay[1]):
+        return rows
+    if any(a['name'] != b['name'] and a['name'] != 'Товар' for a,b in zip(before,after)):
+        return rows
+    return result
+
+
 def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     clean = []
     for b in _repair_weak_total_blocks(_repair_fiscal_total_blocks(blocks)):
@@ -442,7 +531,10 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
         current_row.sort(key=lambda item: item['x_min'])
         rows.append(current_row)
 
-    return split_merged_product_rows(rows)
+    rows = split_merged_product_rows(rows)
+    weak = [b for b in blocks if b.get("bbox") and 0.5 <= b["confidence"] < 0.6]
+    rows = _repair_discount_header_blocks(rows, weak)
+    return _recover_weak_product_names(rows, weak)
 
 
 # ============================================================
@@ -1141,6 +1233,59 @@ def parse_products(rows: list) -> list:
     return items
 
 
+
+# ============================================================
+# Восстановление шапки таблицы скидок (только fallback)
+# ============================================================
+
+def _recover_discount_table(rows: list) -> list:
+    lines = [normalize_header(' '.join(b['text'] for b in row)).strip() for row in rows]
+    for index, line in enumerate(lines):
+        if not any(re.fullmatch(r'(?:КАССОВЫЙ\s+)?ЧЕК\s*/\s*ПРИХОД', h)
+                   for h in lines[:index]):
+            continue
+        # Не принимаем произвольные упоминания скидок за шапку.
+        damaged = re.fullmatch(r'Д[О0]\s+СКИДКИ\s+СКИДКА\s+ИТОГО', line)
+        split = (re.fullmatch(r'ЦЕНА ДО СКИДКИ\s+СКИДКА\s+(?:ЦЕНА|UЕНА)(?: КОЛ-ВО)?', line)
+                 and index + 1 < len(lines) and lines[index + 1] == 'ИТОГО')
+        if not (damaged or split):
+            continue
+        start = index + (2 if split else 1)
+        # Только явный итог после товаров и отдельная строка оплаты.
+        ends = [(j, re.fullmatch(r'ИТОГ(?:О)?\s*[:.]?\s*(\d+\.\d{2})', lines[j]))
+                for j in range(start, len(lines))]
+        ends = [(j, m) for j, m in ends if m]
+        if len(ends) != 1:
+            continue
+        end, match = ends[0]
+        total = Decimal(match.group(1))
+        if end + 1 >= len(lines):
+            continue
+        payment = re.fullmatch(r'[Б6]ЕЗНАЛИЧНЫМИ\s+(\d+\.\d{2})\s+НАЛИЧНЫМИ\s+0\.00', lines[end + 1])
+        if not payment or Decimal(payment.group(1)) != total:
+            continue
+        # Все строки расчёта должны иметь явное количество, три цены
+        # и согласованную арифметику. Имена связывает основной парсер.
+        calculations = []
+        for row in rows[start:end]:
+            text = normalize_ocr(' '.join(b['text'] for b in row))
+            prices = _extract_prices_from_row(text)
+            if not prices:
+                continue
+            qty, quantity = _purchase_quantity(text)
+            if (not qty or len(prices) != 3 or not re.match(r'^(?:НДС|HAC|НАС)\s*\d', text, re.I)
+                    or abs(Decimal(str(quantity)) * Decimal(str(prices[-2])) - Decimal(str(prices[-1]))) > Decimal('0.01')):
+                break
+            calculations.append((quantity, prices[-2], prices[-1]))
+        else:
+            if len(calculations) < 2 or sum(Decimal(str(c[2])) for c in calculations) != total:
+                continue
+            repaired = rows[:index] + [[dict(rows[index][0], text='ЦЕНА ДО СКИДКИ')]] + rows[start:]
+            items = parse_products(repaired)
+            if [(i['quantity'], i['price'], i['total']) for i in items] == calculations:
+                return items
+    return []
+
 # ============================================================
 # parse_tickets
 # ============================================================
@@ -1439,6 +1584,9 @@ def parse_structured_items(rows: list) -> list:
         items = parse_products(rows)
     else:
         items = []
+
+    if not items and receipt_type == "products":
+        items = _recover_discount_table(rows)
 
     if not items and receipt_type == "products":
         items = parse_price_first_products(rows)

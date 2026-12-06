@@ -24,7 +24,9 @@
   "changed_items": [
     "005_Bilet_3",
     "006_Bilet_4",
+    "011_Chijik_1",
     "012_Chijik_2",
+    "013_Chijik_3",
     "014_Energy_1",
     "017_Jiznmart_1",
     "018_Jiznmart_2",
@@ -364,28 +366,77 @@
       "baseline_status": "match",
       "baseline_sum": 1361.28,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 8,
       "items_sum": 1361.28,
       "total_found": 1361.28,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "СВЕТ.СЫР ГОЛЛАНДСКИЙ 45% 1KΓ",
+          "name_raw": "СВЕТ.СЫР ГОЛЛАНДСКИЙ 45% 1KΓ",
+          "quantity": 0.337,
+          "price": 749.0,
+          "total": 252.41
+        },
+        {
+          "name": "Товар",
+          "name_raw": "Товар",
+          "quantity": 0.6,
+          "price": 99.0,
+          "total": 59.4
+        },
+        {
+          "name": "Яблоки ФОДЕН 1KΓ",
+          "name_raw": "Яблоки ФОДЕН 1KΓ",
+          "quantity": 1.232,
+          "price": 119.0,
+          "total": 146.61
+        },
+        {
+          "name": "KONF.ДЕCEPT МOР.СЫР-СЛ.КР.500Г",
+          "name_raw": "KONF.ДЕCEPT МOР.СЫР-СЛ.КР.500Г",
           "quantity": 1.0,
-          "price": 1361.28,
-          "total": 1361.28
+          "price": 499.0,
+          "total": 499.0
+        },
+        {
+          "name": "МандариHы 1KΓ",
+          "name_raw": "МандариHы 1KΓ",
+          "quantity": 0.744,
+          "price": 149.0,
+          "total": 110.86
+        },
+        {
+          "name": "ПАПА М. КОЛБ.СЕР. КОП. ДЫМ. В/КЗ50Г",
+          "name_raw": "ПАПА М. КОЛБ.СЕР. КОП. ДЫМ. В/КЗ50Г",
+          "quantity": 1.0,
+          "price": 149.0,
+          "total": 149.0
+        },
+        {
+          "name": "ПАПА М. СосИс. ФИР.Вар. КАт.В 450г",
+          "name_raw": "ПАПА М. СосИс. ФИР.Вар. КАт.В 450г",
+          "quantity": 1.0,
+          "price": 139.0,
+          "total": 139.0
+        },
+        {
+          "name": "Пакет майка бох40 полиэт",
+          "name_raw": "Пакет майка бох40 полиэт",
+          "quantity": 1.0,
+          "price": 5.0,
+          "total": 5.0
         }
       ],
       "receipt_total": 1361.28,
       "calculated_sum": 1361.28,
-      "calculated_diff": 0.0,
+      "calculated_diff": -0.0,
       "calculation_warning": false,
-      "internal_diff": 0.0,
+      "internal_diff": -0.0,
       "internal_warning": false
     },
     {
@@ -579,21 +630,98 @@
       "baseline_status": "match",
       "baseline_sum": 2581.8,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 12,
       "items_sum": 2581.8,
       "total_found": 2581.8,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "BOUNTY КОНФ. МЯK. КОK. МОЛ. ШOK165Г",
+          "name_raw": "BOUNTY КОНФ. МЯK. КОK. МОЛ. ШOK165Г",
           "quantity": 1.0,
-          "price": 2581.8,
-          "total": 2581.8
+          "price": 139.0,
+          "total": 139.0
+        },
+        {
+          "name": "БОНМ. МИНИ-ПИЦЦА ПЕППЕР.ЗАМ. 250Г",
+          "name_raw": "БОНМ. МИНИ-ПИЦЦА ПЕППЕР.ЗАМ. 250Г",
+          "quantity": 1.0,
+          "price": 119.0,
+          "total": 119.0
+        },
+        {
+          "name": "ВЕРНЕР КОЛБ. ШАШ. СВ. К. 6 ОХЛ. 400г",
+          "name_raw": "ВЕРНЕР КОЛБ. ШАШ. СВ. К. 6 ОХЛ. 400г",
+          "quantity": 2.0,
+          "price": 149.0,
+          "total": 298.0
+        },
+        {
+          "name": "Филе ЦБ БОЛЬшОЕ ОХЛ. 1КГ",
+          "name_raw": "Филе ЦБ БОЛЬшОЕ ОХЛ. 1КГ",
+          "quantity": 0.926,
+          "price": 449.0,
+          "total": 415.77
+        },
+        {
+          "name": "ПАПА М. СОСИС. ФИР. ВАР. КАТ. В 450г",
+          "name_raw": "ПАПА М. СОСИС. ФИР. ВАР. КАТ. В 450г",
+          "quantity": 1.0,
+          "price": 139.0,
+          "total": 139.0
+        },
+        {
+          "name": "ЩЕД.ГОД КиСЛОТА ЛиМ. ПИц. МОН.8ОГ",
+          "name_raw": "ЩЕД.ГОД КиСЛОТА ЛиМ. ПИц. МОН.8ОГ",
+          "quantity": 1.0,
+          "price": 29.0,
+          "total": 29.0
+        },
+        {
+          "name": "КОNF. ДEСEPТ МOР.СЫР-СЛ.КР.500г",
+          "name_raw": "КОNF. ДEСEPТ МOР.СЫР-СЛ.КР.500г",
+          "quantity": 1.0,
+          "price": 499.0,
+          "total": 499.0
+        },
+        {
+          "name": "ПАПА М.КОЛБ.СЕР. КОП. ДЫМ. В/К350Г",
+          "name_raw": "ПАПА М.КОЛБ.СЕР. КОП. ДЫМ. В/К350Г",
+          "quantity": 1.0,
+          "price": 149.0,
+          "total": 149.0
+        },
+        {
+          "name": "ЯБЛОКИ ГОЛДЕН 1КГ",
+          "name_raw": "ЯБЛОКИ ГОЛДЕН 1КГ",
+          "quantity": 1.002,
+          "price": 119.0,
+          "total": 119.24
+        },
+        {
+          "name": "Томаты 1Kг",
+          "name_raw": "Томаты 1Kг",
+          "quantity": 1.258,
+          "price": 199.0,
+          "total": 250.34
+        },
+        {
+          "name": "4227 LАУS ЧиПСы каРТ.ВК.СМ/лУка 170Г",
+          "name_raw": "4227 LАУS ЧиПСы каРТ.ВК.СМ/лУка 170Г",
+          "quantity": 1.0,
+          "price": 199.0,
+          "total": 199.0
+        },
+        {
+          "name": "2541 СВЕТ.СЫР ГОЛЛАНДСКИЙ 45% 1КГ",
+          "name_raw": "2541 СВЕТ.СЫР ГОЛЛАНДСКИЙ 45% 1КГ",
+          "quantity": 0.301,
+          "price": 749.0,
+          "total": 225.45
         }
       ],
       "receipt_total": 2581.8,
