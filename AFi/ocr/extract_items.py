@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.5.3.1 (декабрь 2026).
+# Версия 3.12.6.1.1 (декабрь 2026).
+#   - Электронные и кассовые чеки быстрого питания.
 #   - Подтверждение итогов и цены после скидки.
 #   - Многострочные покупки без шапки и авансовые платежи.
 #   - Альтернативные товарные строки с НДС и подтверждением оплаты.
@@ -706,6 +707,8 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
             re.search(r"(?:НДС|НАС|HAC)\s*\d{2}%?$", b["text"], re.I))]
         rows[index] = [dict(rows[index][0], weak_table_candidates=candidates)] + rows[index][1:]
     rows = _recover_weak_purchase_name(rows, weak)
+    if detect_receipt_type(rows) == "fastfood":
+        rows = _recover_fastfood_names(rows, blocks)
     confirmed = _recover_discount_total(blocks)
     if confirmed and rows:
         rows[0] = [dict(rows[0][0], discount_confirmation=confirmed)] + rows[0][1:]
@@ -2115,6 +2118,213 @@ def parse_discount_products(rows: list) -> list:
 
 
 
+# ============================================================
+# Чеки быстрого питания: электронный заказ и кассовый формат
+# ============================================================
+
+def _recover_fastfood_names(rows, blocks):
+    # Только известные слабые фрагменты в зоне кассового заказа.
+    lines = [normalize_header(' '.join(b['text'] for b in row)) for row in rows]
+    bound = _fastfood_total(lines)
+    if not bound:
+        return rows
+    end, _ = bound
+    starts = [i for i, t in enumerate(lines[:end]) if 'БУРГЕР' in t and ('МЕСТО РАСЧЕТОВ' in t or 'РЕСТОРАН' in t)]
+    if len(starts) != 1 or not any('ККТ' in t for t in lines[end+1:]) or not any('ПРИХОД' in t for t in lines[end+1:]):
+        return rows
+    result = list(rows)
+    for i in range(starts[0]+1, end):
+        row = rows[i]
+        text = lines[i]
+        if re.fullmatch(r'ЭВЕРВЕСС КОЛА СТАНДАРТ 0[,.]5', text):
+            variants = {'ВУШНЯ', 'ВИШНЯ'}
+        elif 'КУРИНЫЙ' in text and text.endswith(' С'):
+            variants = {'СЫРОМ'}
+        elif re.match(r'^\(\d+WТ\.\)', text):
+            variants = {'НАГГЕТСЬ', 'НАГГЕТСЫ', 'НАГГЕТСВ'}
+        else:
+            continue
+        matches = []
+        for b in blocks:
+            if not (0.45 <= b.get('confidence', 0) < 0.6) or normalize_header(b['text']) not in variants or not b.get('bbox'):
+                continue
+            x1,x2,y,h = _discount_geometry(b)
+            if any(abs(y-by) <= .55*max(h,bh) and min(abs(x1-bx2),abs(x2-bx1)) <= .55*max(h,bh)
+                   for bx1,bx2,by,bh in (_discount_geometry(a) for a in row)):
+                matches.append(dict(b, y_center=y, x_min=x1))
+        if len(matches)==1:
+            result[i] = sorted(row+matches,key=lambda b:b['x_min'])
+    return result
+
+
+def _fastfood_split_payment(rows, end, expected):
+    # Сумма должна быть единственным соседним денежным блоком.
+    tail = rows[end+1:]
+    if len(tail)<2 or len(tail[0])!=1 or len(tail[1])!=1:
+        return False
+    a,b=tail[0][0],tail[1][0]
+    if normalize_header(b['text'])!='БЕЗНАЛИЧНЫМИ' or not re.fullmatch(r'\d+[.,]\d{2}',a['text']) or not a.get('bbox') or not b.get('bbox'):
+        return False
+    ax,_,ay,ah=_discount_geometry(a); _,bx,by,bh=_discount_geometry(b)
+    return ax>bx and abs(ay-by)<=.55*max(ah,bh) and Decimal(a['text'].replace(',','.'))==expected
+
+
+def _fastfood_name(raw):
+    name = re.sub(r'\bBonnep\b', 'Воппер', raw, flags=re.I)
+    name = re.sub(r'\bC сыром\b', 'с сыром', name, flags=re.I)
+    name = re.sub(r'\bBушня\b', 'Вишня', name, flags=re.I)
+    name = re.sub(r'\bHaггетсb\b', 'Наггетсы', name, flags=re.I)
+    name = re.sub(r'\(6W[TТ]\.\)', '(6 шт.)', name, flags=re.I)
+    name = re.sub(r'\b6ут\.', 'бут.', name, flags=re.I)
+    name = re.sub(r'\b6/с\b', 'б/с', name, flags=re.I)
+    name = re.sub(r'(?<=\s)о,5', '0,5', name, flags=re.I)
+    name = re.sub(r'\b(Воппер)\s+р\s+(с сыром)\b', r'\1 \2', name, flags=re.I)
+    return fix_name(name)
+
+
+def _fastfood_total(lines):
+    found = [(i, Decimal(m[1].replace(',', '.'))) for i, line in enumerate(lines)
+             if (m := re.fullmatch(r'ИТОГ(?:О)?\s*[:=]?\s*(\d+(?:[.,]\d{1,2})?)\s*[₽Р]?', normalize_header(line)))]
+    return found[0] if len(found) == 1 and found[0][1] > 0 else None
+
+
+def parse_fastfood_order(rows: list) -> list:
+    lines = [' '.join(b['text'] for b in row).strip() for row in rows]
+    norm = [normalize_header(s) for s in lines]
+    bound = _fastfood_total(lines)
+    if not bound or not any(re.search(r'\bBURGERKING\b', s, re.I) for s in lines):
+        return []
+    end, expected = bound
+    starts = [i for i,s in enumerate(norm[:end]) if re.fullmatch(r'СМЕНА\s+N\s*\d+', s)]
+    if len(starts) != 1 or not any('ККТ' in s for s in norm[:starts[0]]):
+        return []
+    if any(re.search(r'ВОЗВРАТ|ОТМЕНА|ОТКАЗ', s) for s in norm):
+        return []
+    taxes = {}
+    stop = end
+    for i in range(starts[0]+1,end):
+        m = re.fullmatch(r'СУММА НДС\s+(10|22)%\s+(\d+[.,]\d{2})\s*[₽Р]',norm[i])
+        if m:
+            if int(m[1]) in taxes: return []
+            taxes[int(m[1])] = Decimal(m[2].replace(',','.'))
+            stop = min(stop,i)
+        elif stop != end:
+            return []
+    if not taxes or not (any('ККТ' in s for s in norm[end+1:]) or 'СОХРАНИТЬ ЧЕК' in norm[end+1:]):
+        return []
+    # Электронный чек может содержать только форму расчёта без суммы.
+    # При наличии суммы оплаты требуем её совпадения с итогом.
+    payment_lines = [s for s in norm[end+1:] if re.match(r'^(?:БЕЗНАЛИЧН|НАЛИЧН)', s)]
+    if len(payment_lines) > 1:
+        return []
+    if payment_lines:
+        pm = re.fullmatch(r'(?:БЕЗНАЛИЧНЫМИ|НАЛИЧНЫМИ)\s*[:=]?\s*(\d+(?:[.,]\d{1,2})?)\s*[₽Р]?', payment_lines[0])
+        if not pm or Decimal(pm[1].replace(',','.')) != expected:
+            return []
+    items = []
+    rates = []
+    pending = None
+    # Налоговые суффиксы не являются частью названия или цены.
+    vat = r'(?:НДС|22[%Ψ]|10%|2\.27|2\.2%|229)'
+    def rate(s):
+        if re.search(r'(?:^|\s)10%$', s): return 10
+        if re.search(r'(?:^|\s)(?:22[%Ψ]|2\.27|2\.2%|229)$',s): return 22
+        return None
+    for i in range(starts[0]+1,stop):
+        line, n = lines[i], norm[i]
+        m = re.fullmatch(r'(?:(.*?)\s+)?(\d+)\s+(\d+(?:[.,]\d{1,2})?)\s*[₽Р]', n)
+        if m:
+            # Сохраняем исходное имя, не транслитерируем весь текст.
+            rm = re.fullmatch(r'(?:(.*?)\s+)?(\d+)\s+(\d+(?:[.,]\d{1,2})?)\s*[₽РP]',line,re.I)
+            if not rm: return []
+            raw = (rm[1] or '').strip()
+            raw = re.sub(r'\s+(?:[HН]Д[СC]|22%|10%|2\.27)$','',raw,flags=re.I).strip()
+            if pending is not None:
+                if raw: return []
+                raw, pending = pending, None
+            qty, total = int(m[2]), Decimal(m[3].replace(',','.'))
+            if not raw or not re.search(r'[А-Яа-яЁё]{3,}',raw) or qty<1 or total<=0 or _should_skip_row(normalize_header(raw)):
+                return []
+            price = total / qty
+            if price != price.quantize(Decimal('.01')): return []
+            items.append(dict(name=_fastfood_name(raw),name_raw=raw,quantity=float(qty),price=float(price),total=float(total)))
+            rates.append(rate(m[1] or ''))
+        elif re.fullmatch(vat,n):
+            if items and rate(n): rates[-1] = rate(n)
+        else:
+            raw = re.sub(r'\s+(?:[HН]Д[СC]|22%|10%|2\.27|2\.2%)$', '', line, flags=re.I).strip()
+            if len(rows[i]) >= 2 and normalize_header(rows[i][-1]['text']) == '229' and rows[i][-1].get('bbox'):
+                # Налоговый блок правее имени, на уровне налогового столбца.
+                tx, _, ty, th = _discount_geometry(rows[i][-1])
+                _, nx, ny, nh = _discount_geometry(rows[i][0])
+                tax_column = any(abs(_discount_geometry(b)[0]-tx) <= th
+                                 for near in rows[max(starts[0]+1,i-3):min(stop,i+4)]
+                                 for b in near if b.get('bbox') and normalize_header(b['text']) in {'НДС','22%','10%'})
+                if tax_column and tx > nx + th and abs(ty-ny) <= .6*max(th,nh):
+                    raw = re.sub(r'\s+229$', '', raw)
+            previous = normalize_header(items[-1]['name_raw']) if items else '' 
+            continuation = normalize_header(raw)
+            joins = (
+                (re.match(r'^СТАНДАРТ', continuation) and ('КАРТОФЕЛЬ' in previous or 'КОЛА' in previous))
+                or (re.match(r'^[Б6]УТ\.', continuation) and previous.endswith(' В'))
+                or (continuation.startswith('СОУСОМ ') and previous.endswith(' С'))
+                or (re.match(r'^ПАРМЕЗАН\b', continuation) and previous.endswith(' С СОУСОМ'))
+            )
+            if items and pending is None and joins:
+                items[-1]['name_raw'] += ' '+raw
+                items[-1]['name'] = _fastfood_name(items[-1]['name_raw'])
+                if rate(n): rates[-1] = rate(n)
+            elif pending is None and re.search(r'[А-Яа-яЁё]{3,}', raw) and not re.search(r'\d+[.,]\d{2}',raw) and not _should_skip_row(normalize_header(raw)):
+                pending = raw
+            else:
+                return []
+    if pending is not None or not items: return []
+    # Проверяем итог и налоговые суммы независимо. Восстановление только
+    # одного повреждённого сервисного сбора, если налог подтверждает его.
+    delta = expected - sum(Decimal(str(x['total'])) for x in items)
+    if delta:
+        indices = [i for i,x in enumerate(items) if normalize_header(x['name'])=='СЕРВИСНЫЙ СБОР' and x['quantity']==1]
+        if len(indices)!=1: return []
+        i=indices[0]; old=Decimal(str(items[i]['total'])); new=old+delta
+        a,b=f'{old:.2f}',f'{new:.2f}'
+        if new<=0 or len(a)!=len(b) or sum(x!=y for x,y in zip(a,b))!=1: return []
+        items[i].update(price=float(new),total=float(new),total_raw=float(old))
+    if any(r not in taxes for r in rates): return []
+    for r, tax in taxes.items():
+        subtotal=sum(Decimal(str(x['total'])) for x,t in zip(items,rates) if t==r)
+        # НДС может округляться по каждой позиции отдельно.
+        if abs(subtotal*Decimal(r)/Decimal(100+r)-tax)>Decimal('.01')*sum(t==r for t in rates): return []
+    return items
+
+
+def parse_fastfood_fiscal(rows: list) -> list:
+    lines=[' '.join(b['text'] for b in row).strip() for row in rows]
+    norm=[normalize_header(s) for s in lines]
+    bound=_fastfood_total(lines)
+    if not bound: return []
+    end, expected=bound
+    starts=[i for i,s in enumerate(norm[:end]) if ('РЕСТОРАН' in s or 'МЕСТО РАСЧЕТОВ' in s) and 'БУРГЕР' in s]
+    if len(starts)!=1 or not any('ККТ' in s for s in norm[end+1:]) or not any('ПРИХОД' in s for s in norm[end+1:]): return []
+    if any(re.search(r'ВОЗВРАТ|ОТМЕНА|ОТКАЗ',s) for s in norm): return []
+    payments=[Decimal(m[1].replace(',','.')) for s in norm[end+1:] if (m:=re.fullmatch(r'БЕЗНАЛИЧНЫМИ\s*[:=]?\s*(\d+[.,]\d{2})',s))]
+    if (payments!=[expected] and not (not payments and _fastfood_split_payment(rows,end,expected))) or sum(s.startswith(('НАЛИЧН','БЕЗНАЛИЧН')) for s in norm[end+1:])!=1: return []
+    items=[]; pending=None
+    pattern=r'(.*?)\s*(?:НДС|НАС|НОС)\s+(?:10|22)%\s+(\d+[.,]\d{2})\s*\*?\s*(\d+)\s*(?:ШТ|WТ|Т)\.?\s*=\s*(\d+[.,]\d{2})'
+    for i in range(starts[0]+1,end):
+        m=re.fullmatch(pattern,norm[i])
+        if not m:
+            if pending is not None or not re.search(r'[А-ЯЁ]{3,}',norm[i]) or _should_skip_row(norm[i]): return []
+            pending=lines[i]; continue
+        raw=lines[i][:len(m[1])].strip()
+        if pending is not None:
+            if raw: return []
+            raw,pending=pending,None
+        price,qty,total=Decimal(m[2].replace(',','.')),int(m[3]),Decimal(m[4].replace(',','.'))
+        if not raw or not re.search(r'[А-ЯЁ]{3,}', normalize_header(raw)) or qty<1 or price<=0 or price*qty!=total: return []
+        items.append(dict(name=_fastfood_name(raw),name_raw=raw,quantity=float(qty),price=float(price),total=float(total)))
+    return items if pending is None and items and sum(Decimal(str(x['total'])) for x in items)==expected else []
+
+
 def parse_structured_items(rows: list) -> list:
     receipt_type = detect_receipt_type(rows)
 
@@ -2158,6 +2368,9 @@ def parse_structured_items(rows: list) -> list:
 
     if not items and receipt_type == "products":
         items = parse_advance_payment(rows)
+
+    if not items and receipt_type == "fastfood":
+        items = parse_fastfood_order(rows) or parse_fastfood_fiscal(rows)
 
     items = aggregate_duplicates(items)
 
