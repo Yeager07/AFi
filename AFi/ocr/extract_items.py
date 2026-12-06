@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.11.2 (декабрь 2026).
+# Версия 3.12 (декабрь 2026).
+#   - Подтверждение слабого ИТОГ по авансу билетов или безналичной оплате.
 #   - Контекстная нормализация названий и очистка кодов маркировки.
 #   - Восстановление повреждённого маркера ИТОГ при подтверждении оплатой.
 #   - Исключение налоговой строки из товаров.
@@ -324,9 +325,87 @@ def _repair_fiscal_total_blocks(blocks: list) -> list:
             if b is target else b for b in blocks]
 
 
+def _repair_weak_total_blocks(blocks: list) -> list:
+    # Отдельные правила для БСО с авансом и товарной таблицы.
+    # Не используем сумму товаров вместо напечатанного итога.
+    valid = [b for b in blocks if b.get('bbox') and b['confidence'] >= 0.5]
+    strong = [b for b in valid if b['confidence'] >= 0.6]
+    def label(b):
+        return normalize_header(b['text']).strip()
+    def geom(b):
+        xs, ys = zip(*b['bbox'])
+        return min(xs), sum(ys) / len(ys), max(ys) - min(ys)
+    def money(b):
+        m = re.fullmatch(r'[. *:≡=]*([0-9]+[.,][0-9]{2})\s*(?:RUB|[РP][УY][БB6EЕ]|₽)?[. ]*', b['text'].strip(), re.I)
+        return Decimal(m[1].replace(',', '.')) if m else None
+    def near(b):
+        x,y,h = geom(b)
+        return [(money(a), a) for a in strong if money(a) is not None
+                and geom(a)[0] > x + h and abs(geom(a)[1]-y) <= 0.55*h]
+    # Фискальный контекст обязателен, включая приход и реквизит ККТ.
+    if not (any(label(b) == 'ПРИХОД' for b in strong)
+            and any(re.search(r'ККТ\s*:?\s*\d{10,}', label(b)) for b in strong)):
+        return blocks
+    if any(b.get('marker_recovered') for b in blocks):
+        return blocks
+    if any(re.match(r'^(?:НАЛИЧ|СДАЧА|ВОЗВРАТ|ОТМЕНА|КОМИССИЯ)', label(b)) for b in strong):
+        return blocks
+    advances = [b for b in strong if re.fullmatch(
+        r'ПРЕДВАРИТЕ[ЛП]ЬНАЯ ОП[ЛП]АТА \(АВАНС\)', label(b))]
+    cashless = [b for b in strong if re.fullmatch(r'БЕЗНАЛИЧ?Н[ЫИ]МИ', label(b))]
+    if len(advances)+len(cashless) != 1:
+        return blocks
+    ticket = bool(advances)
+    payment = (advances or cashless)[0]
+    if ticket:
+        if not any(re.fullmatch(r'(?:\d+\.\s*)?БИЛЕТ', label(b)) for b in strong):
+            return blocks
+    elif not any(_is_product_zone_header(label(b)) for b in strong):
+        return blocks
+    amounts = near(payment)
+    if len(amounts) != 1 or amounts[0][0] <= 0:
+        return blocks
+    pay, pay_block = amounts[0]
+    px, py, ph = geom(payment)
+    candidates = []
+    for b in valid:
+        if b['confidence'] >= 0.6 or not re.fullmatch(r'ИТОГ' if ticket else r'ИТОГ?', label(b)):
+            continue
+        x,y,h = geom(b)
+        if not (h > 0 and 0 < py-y <= 2*h and abs(px-x) <= h):
+            continue
+        sums = near(b)
+        if len(sums) != 1 or sums[0][0] != pay or sums[0][1] is pay_block:
+            continue
+        # Дополнительное подтверждение: расчёты билетов или товарная шапка
+        # выше итога. Для билетов проверяем все видимые строки расчёта.
+        if ticket:
+            calculations = []
+            for c in strong:
+                m = re.fullmatch(r'(\d+(?:[.,]\d+)?)\s*[XХ×*]\s*(\d+[.,]\d{2})', label(c))
+                if not m or geom(c)[1] >= y:
+                    continue
+                q,price = [Decimal(v.replace(',', '.')) for v in m.groups()]
+                vals = near(c)
+                if q <= 0 or q != q.to_integral_value() or len(vals) != 1 or q*price != vals[0][0]:
+                    break
+                calculations.append(vals[0][0])
+            else:
+                if calculations and sum(calculations) == pay:
+                    candidates.append(b)
+            continue
+        if any(_is_product_zone_header(label(c)) and geom(c)[1] < y for c in strong):
+            candidates.append(b)
+    if len(candidates) != 1:
+        return blocks
+    target = candidates[0]
+    return [dict(b, text='ИТОГ:', text_raw=b['text'], marker_recovered=True,
+                 confirmed_total=float(pay)) if b is target else b for b in blocks]
+
+
 def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     clean = []
-    for b in _repair_fiscal_total_blocks(blocks):
+    for b in _repair_weak_total_blocks(_repair_fiscal_total_blocks(blocks)):
         if (b['confidence'] < 0.6 and not b.get('marker_recovered')) or not b['text'].strip():
             continue
         if set(b['text']).issubset({'#', '*', '.', ' '}):
@@ -567,6 +646,12 @@ def find_total(rows: list) -> tuple:
         row_str = " ".join(item['text'] for item in row)
 
         if not _row_has_marker(row_str, TOTAL_MARKERS, exclude=TOTAL_EXCLUDE):
+            continue
+
+        confirmed = [b['confirmed_total'] for b in row
+                     if b.get('marker_recovered') and 'confirmed_total' in b]
+        if len(confirmed) == 1:
+            best_total, best_row = confirmed[0], row_str
             continue
 
         prices = _extract_prices_from_row(row_str, allow_integer=True)

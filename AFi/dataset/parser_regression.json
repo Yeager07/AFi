@@ -2,11 +2,7 @@
   "count": 50,
   "internal_warnings": [],
   "calculation_warnings": [],
-  "calculation_unverified": [
-    "005_Bilet_3",
-    "006_Bilet_4",
-    "024_Magnit_1"
-  ],
+  "calculation_unverified": [],
   "before": {
     "match": 39,
     "empty": 4,
@@ -14,8 +10,7 @@
     "inferred": 5
   },
   "after": {
-    "match": 47,
-    "inferred": 3
+    "match": 50
   },
   "regressions": [],
   "improvements": [
@@ -52,6 +47,7 @@
     "006_Bilet_4",
     "012_Chijik_2",
     "014_Energy_1",
+    "024_Magnit_1",
     "029_Monetka_10",
     "032_Monetka_13",
     "034_Monetka_15",
@@ -187,7 +183,7 @@
       "slug": "005_Bilet_3",
       "baseline_status": "empty",
       "baseline_sum": 0,
-      "status": "inferred",
+      "status": "match",
       "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
@@ -195,7 +191,7 @@
       "receipt_type": "tickets",
       "items_count": 1,
       "items_sum": 1800.0,
-      "total_found": null,
+      "total_found": 1800.0,
       "items": [
         {
           "name": "Билет",
@@ -205,9 +201,9 @@
           "total": 1800.0
         }
       ],
-      "receipt_total": null,
+      "receipt_total": 1800.0,
       "calculated_sum": 1800.0,
-      "calculated_diff": null,
+      "calculated_diff": 0.0,
       "calculation_warning": false,
       "internal_diff": 0.0,
       "internal_warning": false
@@ -216,7 +212,7 @@
       "slug": "006_Bilet_4",
       "baseline_status": "empty",
       "baseline_sum": 0,
-      "status": "inferred",
+      "status": "match",
       "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
@@ -224,7 +220,7 @@
       "receipt_type": "tickets",
       "items_count": 1,
       "items_sum": 1600.0,
-      "total_found": null,
+      "total_found": 1600.0,
       "items": [
         {
           "name": "Билет",
@@ -234,9 +230,9 @@
           "total": 1600.0
         }
       ],
-      "receipt_total": null,
+      "receipt_total": 1600.0,
       "calculated_sum": 1600.0,
-      "calculated_diff": null,
+      "calculated_diff": 0.0,
       "calculation_warning": false,
       "internal_diff": 0.0,
       "internal_warning": false
@@ -895,7 +891,7 @@
       "slug": "024_Magnit_1",
       "baseline_status": "inferred",
       "baseline_sum": 729.99,
-      "status": "inferred",
+      "status": "match",
       "items_equal": true,
       "warnings": [],
       "baseline_warnings": [],
@@ -903,7 +899,7 @@
       "receipt_type": "products",
       "items_count": 1,
       "items_sum": 729.99,
-      "total_found": null,
+      "total_found": 729.99,
       "items": [
         {
           "name": "МИRЕ! ТОРТ ПЛОМБИРНЫЙ 0,75КГ КОРРЕКССХЛЕБПРОМ",
@@ -913,9 +909,9 @@
           "total": 729.99
         }
       ],
-      "receipt_total": null,
+      "receipt_total": 729.99,
       "calculated_sum": 729.99,
-      "calculated_diff": null,
+      "calculated_diff": 0.0,
       "calculation_warning": false,
       "internal_diff": 0.0,
       "internal_warning": false
