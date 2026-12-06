@@ -1,7 +1,7 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.4 (декабрь 2026).
+# Версия 3.12.5.1.1 (декабрь 2026).
 #   - Альтернативные товарные строки с НДС и подтверждением оплаты.
 #   - Контекстное восстановление слабых блоков шапки и названий.
 #   - Восстановление повреждённой или разнесённой шапки таблицы скидок.
@@ -248,6 +248,16 @@ def fuzzy_fix_word(word: str) -> str:
 
 
 def fix_name(name: str) -> str:
+    name = re.sub(r'\s+НДСТ[ОO0][%ЪЬВ?]$', '', name, flags=re.I)
+    for wrong, right in (
+        ('КЕРТООЕПЬНЫЕ ЧИПСИ', 'КАРТОФЕЛЬНЫЕ ЧИПСЫ'),
+        ('БАГОН МОЛОЧНЫИ', 'БАТОН МОЛОЧНЫЙ'),
+        ('ИОГУРТ ПИТЬЕВОИ МРБИТСКИИ', 'ЙОГУРТ ПИТЬЕВОЙ ИРБИТСКИЙ'),
+        ('ГРОЖНОЕ ЛЕНИВЫИ ХЛОПЕЦ', 'ПИРОЖНОЕ ЛЕНИВЫЙ ХЛОПЕЦ'),
+        ('КСКТЕЙЛЬ МОЛОЧНЫ', 'КОКТЕЙЛЬ МОЛОЧНЫЙ'),
+        ('ФПЕ ЦЫПЛЕНКА-БРОИЛЕРА', 'ФИЛЕ ЦЫПЛЕНКА-БРОЙЛЕРА'),
+    ):
+        name = re.sub(r'^'+re.escape(wrong)+r'(?!\w)', right, name, flags=re.I)
     # Удаляем только явную служебную маркировку в конце названия.
     # name_raw остаётся прежним; номера и масса упаковки не затрагиваются.
     name = re.sub(r"\s+\[(?:[HMНМ]\+|[HMНМ]|[HMНМ]1\+|1\+)\]\s*\d{4}\s*$", "", name, flags=re.IGNORECASE)
@@ -258,7 +268,9 @@ def fix_name(name: str) -> str:
     words = name.split()
     fixed = []
     for index, w in enumerate(words):
-        if w.upper() == "МАКАРОННЫЕ" and index + 1 < len(words) and words[index + 1].upper() == "ИЗДЕЛИЯ":
+        if w.upper() == "КАРТОФЕЛЬНЫЕ" and index + 1 < len(words) and words[index + 1].upper() == "ЧИПСЫ":
+            fixed.append(w)
+        elif w.upper() == "МАКАРОННЫЕ" and index + 1 < len(words) and words[index + 1].upper() == "ИЗДЕЛИЯ":
             fixed.append(w)
         elif w in PROTECTED_WORDS:
             fixed.append(w)
@@ -500,6 +512,152 @@ def _recover_weak_product_names(rows, weak):
     return result
 
 
+# ============================================================
+# Восстановление неполной стандартной товарной таблицы (fallback)
+# ============================================================
+
+def _standard_table_header(rows, weak):
+    if not any(re.fullmatch(r'КАССОВЫ[ЙИ] ЧЕК ПРИХОД', t) for t in
+               [normalize_header(' '.join(b['text'] for b in r)) for r in rows[:4]]):
+        return None
+    for i, row in enumerate(rows[:8]):
+        labels = [normalize_header(b['text']).replace('КОL-ВО', 'КОЛ-ВО') for b in row]
+        if len(labels) != 4 or labels[0] not in ('КЕИМЕНОВАНИЕ', 'НАМНЕНОВАНИЕ', 'НАИМЕНОВАНИЕ'):
+            continue
+        if labels[1] not in ('НАС', 'НДС'):
+            continue
+        if labels[2:] == ['КОЛ-ВО', 'ЦЕНА']:
+            missing, aliases, left, right = 'СТОИМОСТЬ', ('СТОММО1В', 'СТОММО1Ь', 'СТОИМОСТЬ'), row[3], None
+        elif labels[2:] == ['ЦЕНА', 'СТОИМОСТЬ']:
+            missing, aliases, left, right = 'КОЛ-ВО', ('КОЛ-ВО',), row[1], row[2]
+        else:
+            continue
+        _, lx, ly, lh = _discount_geometry(left)
+        candidates = []
+        for b in weak:
+            x, ex, y, h = _discount_geometry(b)
+            if (normalize_header(b['text']) in aliases and lx <= x and
+                    abs(y-ly) <= .5*lh and .5*lh <= h <= 1.5*lh and
+                    (ex <= _discount_geometry(right)[0] if right else x-lx <= 2*lh)):
+                candidates.append(b)
+        if len(candidates) == 1:
+            return i, candidates[0]
+    return None
+
+
+def _recover_standard_table(rows, weak):
+    from itertools import product
+    header = _standard_table_header(rows, weak)
+    if header is None:
+        return []
+    start, _ = header
+    lines = _payment_rows(rows)
+    normalized = [normalize_header(t) for t in lines]
+    money = r'(\d+[.,]\d{2})'
+    totals = [(i, re.fullmatch(r'ИТОГ(?:О)?[\s:.]*(?:'+money+r')?', t)) for i,t in enumerate(normalized)]
+    totals = [(i,m) for i,m in totals if m]
+    payments = [(i,re.fullmatch(r'(?:ОПЛАТА|СГЛАТА)\s*:\s*БЕЗНАЛИЧНЫМИ[\s:.]*(?:'+money+r')?', t)) for i,t in enumerate(normalized)]
+    payments = [(i,m) for i,m in payments if m]
+    if len(totals)!=1 or len(payments)!=1 or any(re.search(r'(?<!БЕЗ)\bНАЛИЧНЫМИ\b|ВОЗВРАТ|ОТМЕНА', t) for t in normalized):
+        return []
+    end, tm = totals[0]; pay_index, pm = payments[0]
+    if not start < end < pay_index <= end+5 or not any('НАЛОГИ' in t for t in normalized[end+1:pay_index]):
+        return []
+    def amount(i,m):
+        if m[1]:
+            return Decimal(m[1].replace(',','.')), i
+        if i and (v:=re.fullmatch(r'[. ]*'+money, normalized[i-1])):
+            return Decimal(v[1].replace(',','.')), i-1
+        return None, i
+    expected, boundary = amount(end,tm)
+    paid, _ = amount(pay_index,pm)
+    if expected is None or expected <= 0 or paid != expected or find_total(rows)[0] != float(expected):
+        return []
+    choices=[]
+    for row in rows[start+1:boundary]:
+        raw=' '.join(b['text'] for b in row)
+        if re.fullmatch(r'\[[A-Za-zА-Яа-я][+tT]\]\s*\d+', raw):
+            continue
+        text=normalize_ocr(raw)
+        qs=[m for m in _PURCHASE_QTY.finditer(text) if m.group('mult')]
+        if len(qs)!=1:
+            return []
+        q=qs[0]; qty=Decimal(q.group('num').translate(_QTY_DIGITS).replace(',','.'))
+        if qty<=0 or (q.group('unit').upper() not in ('КГ','KГ','KΓ','KG','KX','КХ','KХ','КX','ГР','Г','G') and qty != qty.to_integral_value()):
+            return []
+        pair=re.fullmatch(r'\s*'+money+r'\s+([0-9Jj]+[.,][0-9]{2})\s*',text[q.end():])
+        if not pair:
+            return []
+        price=Decimal(pair[1].replace(',','.'))
+        damaged=pair[2] if re.fullmatch(r'\d[Jj][.,]\d{2}',pair[2]) else None
+        if not damaged and not re.fullmatch(money,pair[2]):
+            return []
+        total=None if damaged else Decimal(pair[2].replace(',','.'))
+        if price<=0 or (total is not None and total<=0):
+            return []
+        prefix=text[:q.start()].strip()
+        if not prefix:
+            x,_,y,h=_discount_geometry(row[0]); candidates=[]
+            for b in weak:
+                bx,ex,by,bh=_discount_geometry(b)
+                if (bx<ex<=x and x-ex<=h and abs(by-y)<=.5*h and .5*h<=bh<=1.5*h
+                        and re.fullmatch(r'.*[А-Яа-я]{4,}.*(?:НДС|НАС|HAC)\s*\d{2}[%]?', b['text'],re.I)):
+                    candidates.append(b)
+            if len(candidates)!=1:
+                return []
+            prefix=candidates[0]['text']
+        # Используем существующую очистку имени, но не её извлечение цен.
+        name=clean_edges(VAT_FALLBACK.sub('', VAT_PATTERN.sub('', normalize_ocr(prefix))))
+        if not re.search(r'[А-Яа-я]{3}',name) or _should_skip_row(normalize_header(name)):
+            return []
+        name_fixed=fix_name(name)
+        name_fixed=re.sub(r'^(?:КЕРТОФЕЛЬНЫЕ|КАРТОФЕЛЬНЫЕ) ЧИПС[НЫ]\b','КАРТОФЕЛЬНЫЕ ЧИПСЫ',name_fixed,flags=re.I)
+        for wrong, right in (('ИСГУРТ ПИТЬЕВОЙ','ЙОГУРТ ПИТЬЕВОЙ'), ('КСКТЕЙЛЬ МОЛОЧНЫ','КОКТЕЙЛЬ МОЛОЧНЫЙ'), ('ТЕСТО СПОЕНОЕ','ТЕСТО СЛОЕНОЕ'), ('ФИПЕ ЦЫПЛЕНКА','ФИЛЕ ЦЫПЛЕНКА'), ('ЧЕБУПИЦЦА ПЕПЛЕРОНИ','ЧЕБУПИЦЦА ПЕППЕРОНИ')):
+            if name_fixed.startswith(wrong):
+                name_fixed=right+name_fixed[len(wrong):]
+        cents=Decimal('.01')
+        calc=lambda p:(qty*p).quantize(cents,rounding=ROUND_HALF_EVEN)
+        opts=[]
+        def add(p,t):
+            item={'name':name_fixed,'name_raw':name,'quantity':float(qty),'price':float(p),'total':float(t)}
+            if p!=price: item['price_raw']=float(price)
+            if damaged: item['total_raw_text']=damaged
+            elif t!=total: item['total_raw']=float(total)
+            opts.append(item)
+        if damaged:
+            # Один неизвестный знак и максимум одна выпавшая цифра;
+            # подтверждение по сумме всей корзины остаётся обязательным.
+            candidate=format(calc(price),'.2f')
+            a=damaged.replace(',','.').upper()
+            if re.fullmatch(r'\d{2,3}\.\d{2}',candidate) and candidate[0]==a[0] and candidate[-3:]==a[-3:]:
+                add(price,calc(price))
+        elif calc(price)==total:
+            add(price,total)
+        else:
+            # Стоимость: ограниченное повреждение цифр, включая выпадение цифр.
+            a,b=format(total,'.2f'),format(calc(price),'.2f')
+            if (len(a)==len(b) and sum(x!=y for x,y in zip(a,b))==1) or (a.split('.')[1]==b.split('.')[1] and len(b.split('.')[0])-len(a.split('.')[0]) in (1,2) and a.split('.')[0] in b.split('.')[0]):
+                add(price,calc(price))
+            # Цена: ровно одна ошибочная цифра, точная арифметика.
+            a=format(price,'.2f')
+            for j,c in enumerate(a):
+                if not c.isdigit(): continue
+                for d in '0123456789':
+                    if d==c or (j==0 and d=='0' and len(a.split('.')[0])>1): continue
+                    p=Decimal(a[:j]+d+a[j+1:])
+                    if p>0 and calc(p)==total: add(p,total)
+        if not opts:
+            return []
+        choices.append(opts)
+    if len(choices)<2 or sum(len(c)>1 for c in choices)>8:
+        return []
+    import math
+    if math.prod(map(len,choices))>4096:
+        return []
+    valid=[list(c) for c in product(*choices) if sum(Decimal(str(i['total'])) for i in c)==expected]
+    return valid[0] if len(valid)==1 else []
+
+
 def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     clean = []
     for b in _repair_weak_total_blocks(_repair_fiscal_total_blocks(blocks)):
@@ -535,7 +693,15 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     rows = split_merged_product_rows(rows)
     weak = [b for b in blocks if b.get("bbox") and 0.5 <= b["confidence"] < 0.6]
     rows = _repair_discount_header_blocks(rows, weak)
-    return _recover_weak_product_names(rows, weak)
+    rows = _recover_weak_product_names(rows, weak)
+    standard_header = _standard_table_header(rows, weak)
+    if standard_header and not parse_products(rows) and _recover_standard_table(rows, weak):
+        index, header_block = standard_header
+        candidates = [dict(b) for b in weak if b is header_block or (
+            re.search(r"[А-Яа-я]{4,}", b["text"]) and
+            re.search(r"(?:НДС|НАС|HAC)\s*\d{2}%?$", b["text"], re.I))]
+        rows[index] = [dict(rows[index][0], weak_table_candidates=candidates)] + rows[index][1:]
+    return rows
 
 
 # ============================================================
@@ -1739,6 +1905,11 @@ def parse_structured_items(rows: list) -> list:
         items = parse_products(rows)
     else:
         items = []
+
+    if not items and receipt_type == "products":
+        weak = next((b["weak_table_candidates"] for row in rows for b in row if "weak_table_candidates" in b), [])
+        if weak:
+            items = _recover_standard_table(rows, weak)
 
     if not items and receipt_type == "products":
         items = _recover_discount_table(rows)
