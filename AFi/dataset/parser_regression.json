@@ -32,9 +32,11 @@
     "032_Monetka_13",
     "034_Monetka_15",
     "036_Monetka_17",
+    "037_Monetka_2",
     "038_Monetka_3",
     "039_Monetka_4",
     "040_Monetka_5",
+    "041_Monetka_6",
     "042_Monetka_7",
     "043_Monetka_8",
     "044_Monetka_9",
@@ -1723,21 +1725,77 @@
       "baseline_status": "match",
       "baseline_sum": 1379.9,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 9,
       "items_sum": 1379.9,
       "total_found": 1379.9,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "СЛИВКИ ИЗ ТАЛИЦЫ 10 П/Б 3",
+          "name_raw": "СЛИВКИ ИЗ ТАЛИЦЫ 10 П/Б 3",
           "quantity": 1.0,
-          "price": 1379.9,
-          "total": 1379.9
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "ГРИБЫ ШАМПИНЬОНЫ КОНТ. 400",
+          "name_raw": "ГРИБЫ ШАМПИНЬОНЫ КОНТ. 400",
+          "quantity": 1.0,
+          "price": 179.99,
+          "total": 179.99
+        },
+        {
+          "name": "ОНИГИРИ ЛОСОСЬ С ИМБИРЕМ У",
+          "name_raw": "ОНИГИРИ ЛОСОСЬ С ИМБИРЕМ У",
+          "quantity": 1.0,
+          "price": 99.99,
+          "total": 99.99
+        },
+        {
+          "name": "ОНИГИРИ ЛОСОСЬ С ВАСАБИ УП",
+          "name_raw": "ОНИГИРИ ЛОСОСЬ С ВАСАБИ УП",
+          "quantity": 1.0,
+          "price": 99.99,
+          "total": 99.99
+        },
+        {
+          "name": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "name_raw": "БАТОН МОЛОЧНЫЙ НАРЕЗКА П/П",
+          "quantity": 1.0,
+          "price": 74.99,
+          "total": 74.99
+        },
+        {
+          "name": "СОСИСКИ ВЕНСКИЕ В/У 280Г",
+          "name_raw": "СОСИСКИ ВЕНСКИЕ В/У 280Г",
+          "quantity": 2.0,
+          "price": 129.99,
+          "total": 259.98
+        },
+        {
+          "name": "ГОРБУША КУСОЧКИ Х/К КОСИЧК",
+          "name_raw": "ГОРБУША КУСОЧКИ Х/К КОСИЧК",
+          "quantity": 1.0,
+          "price": 329.99,
+          "total": 329.99
+        },
+        {
+          "name": "ЭНЕРГЕТИЧЕСКИЙ НАПИТОК АДР",
+          "name_raw": "ЭНЕРГЕТИЧЕСКИЙ НАПИТОК АДР",
+          "quantity": 1.0,
+          "price": 119.99,
+          "total": 119.99
+        },
+        {
+          "name": "3НЕРГЕТИЧЕСКИЙ НАПИТОК АДР",
+          "name_raw": "3НЕРГЕТИЧЕСКИЙ НАПИТОК АДР",
+          "quantity": 1.0,
+          "price": 119.99,
+          "total": 119.99
         }
       ],
       "receipt_total": 1379.9,
@@ -1911,28 +1969,42 @@
       "baseline_status": "match",
       "baseline_sum": 260.55,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 3,
       "items_sum": 260.55,
       "total_found": 260.55,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "МАСЛО ПОДСОЛНЕЧНОЕ АЛЬТЕРО",
+          "name_raw": "МАСЛО ПОДСОЛНЕЧНОЕ АЛЬТЕРО",
           "quantity": 1.0,
-          "price": 260.55,
-          "total": 260.55
+          "price": 149.99,
+          "total": 149.99
+        },
+        {
+          "name": "ЙОГУРТ ПИТЬЕВОЙ ПЕЧЕНАЯ ГР",
+          "name_raw": "ЙОГУРТ ПИТЬЕВОЙ ПЕЧЕНАЯ ГР",
+          "quantity": 1.0,
+          "price": 94.99,
+          "total": 94.99
+        },
+        {
+          "name": "ЛУК РЕПЧАТЫЙ, КГ",
+          "name_raw": "ЛУК РЕПЧАТЫЙ, КГ",
+          "quantity": 0.346,
+          "price": 44.99,
+          "total": 15.57
         }
       ],
       "receipt_total": 260.55,
       "calculated_sum": 260.55,
-      "calculated_diff": 0.0,
+      "calculated_diff": -0.0,
       "calculation_warning": false,
-      "internal_diff": 0.0,
+      "internal_diff": -0.0,
       "internal_warning": false
     },
     {
@@ -2227,7 +2299,7 @@
           "total": 199.99
         },
         {
-          "name": "МАКАРОННИЕ ИЗДЕЛИЯ МАКФА В",
+          "name": "МАКАРОННЫЕ ИЗДЕЛИЯ МАКФА В",
           "name_raw": "МАКАРОННИЕ ИЗДЕЛИЯ МАКФА В",
           "quantity": 1.0,
           "price": 69.99,
