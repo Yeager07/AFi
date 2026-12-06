@@ -78,7 +78,7 @@
                                TextColor="{DynamicResource TextPrimaryColor}" />
 
                         <Label Grid.Row="0" Grid.Column="1"
-                               Text="{Binding Transaction.Amount, StringFormat='{0:N0} ₽'}"
+                               Text="{Binding Transaction.Amount, StringFormat='{0:N2} ₽'}"
                                FontSize="16"
                                FontAttributes="Bold"
                                HorizontalOptions="End">
@@ -156,7 +156,7 @@
                                TextColor="{DynamicResource TextPrimaryColor}" />
 
                         <Label Grid.Row="0" Grid.Column="2"
-                               Text="{Binding Transaction.Amount, StringFormat='{0:N0} ₽'}"
+                               Text="{Binding Transaction.Amount, StringFormat='{0:N2} ₽'}"
                                FontSize="16"
                                FontAttributes="Bold"
                                HorizontalOptions="End">
@@ -279,7 +279,7 @@
                         <Label Text="Доход"
                                FontSize="11"
                                TextColor="{DynamicResource TextSecondaryColor}" />
-                        <Label Text="{Binding SummaryIncome, StringFormat='{0:N0} ₽'}"
+                        <Label Text="{Binding SummaryIncome, StringFormat='{0:N2} ₽'}"
                                FontSize="14"
                                FontAttributes="Bold"
                                TextColor="{DynamicResource SuccessColor}" />
@@ -296,7 +296,7 @@
                         <Label Text="Расход"
                                FontSize="11"
                                TextColor="{DynamicResource TextSecondaryColor}" />
-                        <Label Text="{Binding SummaryExpense, StringFormat='{0:N0} ₽'}"
+                        <Label Text="{Binding SummaryExpense, StringFormat='{0:N2} ₽'}"
                                FontSize="14"
                                FontAttributes="Bold"
                                TextColor="{DynamicResource DangerColor}" />
@@ -313,7 +313,7 @@
                         <Label Text="Баланс"
                                FontSize="11"
                                TextColor="{DynamicResource TextSecondaryColor}" />
-                        <Label Text="{Binding SummaryBalance, StringFormat='{0:N0} ₽'}"
+                        <Label Text="{Binding SummaryBalance, StringFormat='{0:N2} ₽'}"
                                FontSize="14"
                                FontAttributes="Bold">
                             <Label.Triggers>

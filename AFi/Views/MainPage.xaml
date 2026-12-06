@@ -29,7 +29,7 @@
                         <Label Text="Текущий баланс"
                                FontSize="14"
                                TextColor="{DynamicResource TextSecondaryColor}" />
-                        <Label Text="{Binding CurrentBalance, StringFormat='{0:N0} ₽'}"
+                        <Label Text="{Binding CurrentBalance, StringFormat='{0:N2} ₽'}"
                                FontSize="30"
                                FontAttributes="Bold">
                             <Label.Triggers>
@@ -224,7 +224,7 @@
                                                TextColor="{DynamicResource TextPrimaryColor}" />
 
                                         <Label Grid.Row="0" Grid.Column="1"
-                                               Text="{Binding Amount, StringFormat='{0:N0} ₽'}"
+                                               Text="{Binding Amount, StringFormat='{0:N2} ₽'}"
                                                FontSize="16"
                                                FontAttributes="Bold"
                                                HorizontalOptions="End">
@@ -312,7 +312,7 @@
                                                TextColor="{DynamicResource TextPrimaryColor}" />
 
                                         <Label Grid.Row="0" Grid.Column="2"
-                                               Text="{Binding Amount, StringFormat='{0:N0} ₽'}"
+                                               Text="{Binding Amount, StringFormat='{0:N2} ₽'}"
                                                FontSize="16"
                                                FontAttributes="Bold"
                                                HorizontalOptions="End">

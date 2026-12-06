@@ -321,7 +321,7 @@ public partial class HistoryViewModel : ObservableObject, IQueryAttributable, IR
         }
 
         var sign = transaction.Type == TransactionType.Income ? "+" : "−";
-        var title = $"{sign}{transaction.Amount:N0} ₽ · {transaction.CategoryName}";
+        var title = $"{sign}{transaction.Amount:N2} ₽ · {transaction.CategoryName}";
 
         var choice = await _dialogs.ShowActionSheetAsync(
             title,
@@ -378,7 +378,7 @@ public partial class HistoryViewModel : ObservableObject, IQueryAttributable, IR
         {
             var sign = transaction.Type == TransactionType.Income ? "+" : "−";
             var message = $"Удалить операцию?\n\n" +
-                          $"{sign}{transaction.Amount:N0} ₽ · {transaction.CategoryName}\n" +
+                          $"{sign}{transaction.Amount:N2} ₽ · {transaction.CategoryName}\n" +
                           $"{transaction.Date:dd.MM.yyyy}";
 
             var confirmed = await _dialogs.ConfirmAsync(
@@ -622,7 +622,7 @@ public partial class HistoryViewModel : ObservableObject, IQueryAttributable, IR
             {
                 IsHeader = true,
                 DateLabel = FormatDateLabel(group.Key),
-                SummaryText = $"{(balance >= 0 ? "+" : "−")}{Math.Abs(balance):N0} ₽",
+                SummaryText = $"{(balance >= 0 ? "+" : "−")}{Math.Abs(balance):N2} ₽",
                 IsPositive = balance >= 0,
             });
 

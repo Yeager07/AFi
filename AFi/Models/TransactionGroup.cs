@@ -30,7 +30,7 @@ public class TransactionGroup : List<Transaction>
         var balance = income - expense;
         IsPositive = balance >= 0;
         var sign = balance >= 0 ? "+" : "−";
-        SummaryText = $"{sign}{Math.Abs(balance):N0} ₽";
+        SummaryText = $"{sign}{Math.Abs(balance):N2} ₽";
     }
 
     private static string FormatDateLabel(DateTime date)

@@ -76,8 +76,8 @@ public partial class TransactionItem : ObservableObject
     /// </summary>
     public void InitializeTexts()
     {
-        _quantityText = FormatDecimal(Quantity);
-        _unitPriceText = FormatDecimal(UnitPrice);
+        _quantityText = Quantity.ToString("0.###", CultureInfo.InvariantCulture);
+        _unitPriceText = UnitPrice.ToString("0.00", CultureInfo.InvariantCulture);
 
         OnPropertyChanged(nameof(QuantityText));
         OnPropertyChanged(nameof(UnitPriceText));
@@ -89,17 +89,15 @@ public partial class TransactionItem : ObservableObject
     public decimal Total => Quantity * UnitPrice;
 
     [Ignore]
-    public string TotalText => $"{Total:N0} ₽";
+    public string TotalText => $"{Total:N2} ₽";
 
     [Ignore]
     public string SummaryText
     {
         get
         {
-            var qtyText = Quantity == Math.Floor(Quantity)
-                ? ((int)Quantity).ToString()
-                : Quantity.ToString("0.##");
-            return $"{qtyText} × {UnitPrice:N0} ₽";
+            var qtyText = Quantity.ToString("0.###");
+            return $"{qtyText} × {UnitPrice:N2} ₽";
         }
     }
 
@@ -108,13 +106,6 @@ public partial class TransactionItem : ObservableObject
         OnPropertyChanged(nameof(Total));
         OnPropertyChanged(nameof(TotalText));
         OnPropertyChanged(nameof(SummaryText));
-    }
-
-    private static string FormatDecimal(decimal value)
-    {
-        return value == Math.Floor(value)
-            ? ((int)value).ToString()
-            : value.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
     private static decimal ParseDecimal(string? text, decimal fallback)

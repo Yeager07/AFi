@@ -110,7 +110,7 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
             await ReloadCategoriesAsync();
             SelectedCategory = AvailableCategories.FirstOrDefault(c => c.Id == tx.CategoryId) ?? AvailableCategories.FirstOrDefault(c => c.Name == tx.CategoryName) ?? AvailableCategories.FirstOrDefault();
 
-            AmountText = tx.Amount.ToString("0.##", CultureInfo.InvariantCulture);
+            AmountText = tx.Amount.ToString("0.00", CultureInfo.InvariantCulture);
             Date = tx.Date; Note = tx.Note ?? string.Empty;
             _originalReceiptFileName = tx.ReceiptImagePath; _currentReceiptFileName = tx.ReceiptImagePath;
 
@@ -156,7 +156,7 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
         HasItems = CurrentItems.Count > 0;
         if (!HasItems) { ItemsTotalText = string.Empty; RefreshAmountMismatch(); return; }
         var total = CurrentItems.Sum(i => i.Total);
-        ItemsTotalText = $"Сумма по позициям: {total:N0} ₽";
+        ItemsTotalText = $"Сумма по позициям: {total:N2} ₽";
         RefreshAmountMismatch();
     }
 
@@ -172,7 +172,7 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
         var diff = amount - itemsTotal;
         if (Math.Abs(diff) < 0.01m) { HasAmountMismatch = false; AmountMismatchText = string.Empty; return; }
         HasAmountMismatch = true;
-        AmountMismatchText = diff > 0 ? $"Позиции: {itemsTotal:N0} ₽. Сумма операции больше на {diff:N0} ₽." : $"Позиции: {itemsTotal:N0} ₽. Сумма операции меньше на {Math.Abs(diff):N0} ₽.";
+        AmountMismatchText = diff > 0 ? $"Позиции: {itemsTotal:N2} ₽. Сумма операции больше на {diff:N2} ₽." : $"Позиции: {itemsTotal:N2} ₽. Сумма операции меньше на {Math.Abs(diff):N2} ₽.";
     }
 
     // ==================== Фото ====================

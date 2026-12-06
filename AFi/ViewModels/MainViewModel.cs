@@ -206,7 +206,7 @@ public partial class MainViewModel : ObservableObject, ITransactionFormViewModel
         HasItems = CurrentItems.Count > 0;
         if (!HasItems) { ItemsTotalText = string.Empty; RefreshAmountMismatch(); return; }
         var total = CurrentItems.Sum(i => i.Total);
-        ItemsTotalText = $"Сумма по позициям: {total:N0} ₽";
+        ItemsTotalText = $"Сумма по позициям: {total:N2} ₽";
         RefreshAmountMismatch();
     }
 
@@ -223,8 +223,8 @@ public partial class MainViewModel : ObservableObject, ITransactionFormViewModel
         if (Math.Abs(diff) < 0.01m) { HasAmountMismatch = false; AmountMismatchText = string.Empty; return; }
         HasAmountMismatch = true;
         AmountMismatchText = diff > 0
-            ? $"Позиции: {itemsTotal:N0} ₽. Сумма операции больше на {diff:N0} ₽."
-            : $"Позиции: {itemsTotal:N0} ₽. Сумма операции меньше на {Math.Abs(diff):N0} ₽.";
+            ? $"Позиции: {itemsTotal:N2} ₽. Сумма операции больше на {diff:N2} ₽."
+            : $"Позиции: {itemsTotal:N2} ₽. Сумма операции меньше на {Math.Abs(diff):N2} ₽.";
     }
 
     // ==================== Фото чека ====================
@@ -619,7 +619,7 @@ public partial class MainViewModel : ObservableObject, ITransactionFormViewModel
         _suppressTypeChangeReload = true; SelectedTypeIndex = transaction.Type == TransactionType.Income ? 1 : 0; _suppressTypeChangeReload = false;
         await ReloadCategoriesAsync();
         SelectedCategory = AvailableCategories.FirstOrDefault(c => c.Id == transaction.CategoryId) ?? AvailableCategories.FirstOrDefault(c => c.Name == transaction.CategoryName) ?? AvailableCategories.FirstOrDefault();
-        AmountText = transaction.Amount.ToString("0.##", CultureInfo.InvariantCulture);
+        AmountText = transaction.Amount.ToString("0.00", CultureInfo.InvariantCulture);
         Date = transaction.Date; Note = transaction.Note ?? string.Empty;
         _originalReceiptFileName = transaction.ReceiptImagePath; _currentReceiptFileName = transaction.ReceiptImagePath;
 
@@ -661,7 +661,7 @@ public partial class MainViewModel : ObservableObject, ITransactionFormViewModel
         if (!skipConfirmation)
         {
             var sign = transaction.Type == TransactionType.Income ? "+" : "−";
-            var message = $"Удалить операцию?\n\n{sign}{transaction.Amount:N0} ₽ · {transaction.CategoryName}\n{transaction.Date:dd.MM.yyyy}";
+            var message = $"Удалить операцию?\n\n{sign}{transaction.Amount:N2} ₽ · {transaction.CategoryName}\n{transaction.Date:dd.MM.yyyy}";
             if (!await _dialogs.ConfirmAsync("Удаление", message, "Удалить", "Отмена")) return;
         }
 
@@ -693,7 +693,7 @@ public partial class MainViewModel : ObservableObject, ITransactionFormViewModel
         }
 
         var sign = transaction.Type == TransactionType.Income ? "+" : "−";
-        var title = $"{sign}{transaction.Amount:N0} ₽ · {transaction.CategoryName}";
+        var title = $"{sign}{transaction.Amount:N2} ₽ · {transaction.CategoryName}";
 
         var choice = await _dialogs.ShowActionSheetAsync(
             title,
