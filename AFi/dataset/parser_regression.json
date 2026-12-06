@@ -32,6 +32,9 @@
     "018_Jiznmart_2",
     "019_Jiznmart_3",
     "020_Jiznmart_4",
+    "021_Kb_1",
+    "022_Kirovskiy_1",
+    "023_Kirovskiy_2",
     "028_Monetka_1",
     "029_Monetka_10",
     "030_Monetka_11",
@@ -954,21 +957,36 @@
       "baseline_status": "match",
       "baseline_sum": 374.76,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 3,
       "items_sum": 374.76,
       "total_found": 374.76,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "68РH С04H0Я ЗНEРГИЯ 0.449",
+          "name_raw": "68РH С04H0Я ЗНEРГИЯ 0.449",
+          "quantity": 2.0,
+          "price": 103.89,
+          "total": 207.78
+        },
+        {
+          "name": "Колбаски Кабанос КУрица",
+          "name_raw": "Колбаски Кабанос КУрица",
           "quantity": 1.0,
-          "price": 374.76,
-          "total": 374.76
+          "price": 89.99,
+          "total": 89.99,
+          "total_raw": 89.9
+        },
+        {
+          "name": "Колбаски Дымчики 70г",
+          "name_raw": "Колбаски Дымчики 70г",
+          "quantity": 1.0,
+          "price": 76.99,
+          "total": 76.99
         }
       ],
       "receipt_total": 374.76,
@@ -983,21 +1001,35 @@
       "baseline_status": "match",
       "baseline_sum": 539.96,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 3,
       "items_sum": 539.96,
       "total_found": 539.96,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "СЭНДВИЧ ЯПОНСКИЙ РИСОВЫ",
+          "name_raw": "СЭНДВИЧ ЯПОНСКИЙ РИСОВЫ",
+          "quantity": 2.0,
+          "price": 79.99,
+          "total": 159.98
+        },
+        {
+          "name": "ЛАПША 51 САМЯНГ СО ВК Ж",
+          "name_raw": "ЛАПША 51 САМЯНГ СО ВК Ж",
           "quantity": 1.0,
-          "price": 539.96,
-          "total": 539.96
+          "price": 209.99,
+          "total": 209.99
+        },
+        {
+          "name": "СМ+]5067 КОКТЕЙЛЬ ЧУДО М",
+          "name_raw": "СМ+]5067 КОКТЕЙЛЬ ЧУДО М",
+          "quantity": 1.0,
+          "price": 169.99,
+          "total": 169.99
         }
       ],
       "receipt_total": 539.96,
@@ -1012,21 +1044,42 @@
       "baseline_status": "match",
       "baseline_sum": 622.95,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 4,
       "items_sum": 622.95,
       "total_found": 622.95,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "СЭНДВИЧ ЯПОНСКИЙ РИСОВЫ",
+          "name_raw": "СЭНДВИЧ ЯПОНСКИЙ РИСОВЫ",
+          "quantity": 2.0,
+          "price": 89.99,
+          "total": 179.98
+        },
+        {
+          "name": "ХАЧАПУРИ С СЫРОМ О.08КГ",
+          "name_raw": "ХАЧАПУРИ С СЫРОМ О.08КГ",
           "quantity": 1.0,
-          "price": 622.95,
-          "total": 622.95
+          "price": 52.99,
+          "total": 52.99
+        },
+        {
+          "name": "ЛАПША SAMYANG BULDAK",
+          "name_raw": "ЛАПША SAMYANG BULDAK",
+          "quantity": 1.0,
+          "price": 189.99,
+          "total": 189.99
+        },
+        {
+          "name": "ЛАПША САМЯНГ СО ВК Ж",
+          "name_raw": "ЛАПША САМЯНГ СО ВК Ж",
+          "quantity": 1.0,
+          "price": 199.99,
+          "total": 199.99
         }
       ],
       "receipt_total": 622.95,

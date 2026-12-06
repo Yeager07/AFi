@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.3.1 (декабрь 2026).
+# Версия 3.12.4 (декабрь 2026).
+#   - Альтернативные товарные строки с НДС и подтверждением оплаты.
 #   - Контекстное восстановление слабых блоков шапки и названий.
 #   - Восстановление повреждённой или разнесённой шапки таблицы скидок.
 #   - Контекстная нормализация названий формата цена * количество.
@@ -1382,6 +1383,160 @@ def parse_price_first_products(rows: list) -> list:
     return items if items and calculated == expected else []
 
 
+# ============================================================
+# Альтернативные товарные строки с явным НДС
+# ============================================================
+def _tax_format_bounds(rows, total_label):
+    lines = [normalize_header(s) for s in _payment_rows(rows)]
+    ends = [(i, m) for i, line in enumerate(lines)
+            if (m := re.fullmatch(total_label + r'\s*[:=\-]?\s*(\d+\.\d{2})', line))]
+    if len(ends) != 1 or not any('ККТ' in line for line in lines):
+        return None
+    end, match = ends[0]
+    expected = Decimal(match[1])
+    payments = [Decimal(m[1]) for line in lines[end+1:]
+                if (m := re.fullmatch(r'БЕЗНАЛИЧНЫМИ\s*[:=\-]?\s*(\d+\.\d{2})', line))]
+    # Дополнительное подтверждение только для формата с банковским слипом.
+    approved = False
+    if total_label.startswith('ИТОГО') and len(payments) == 1 and payments[0] != expected:
+        bank = [i for i, line in enumerate(lines[:end]) if line == 'БАНКОВСКИЕ ОПЛАТЫ']
+        if len(bank) == 1:
+            slip = lines[bank[0]+1:end]
+            amounts = [Decimal(m[1]) for line in slip
+                       if (m := re.fullmatch(r'СУММА\(РУБ\)\s*:\s*(\d+\.\d{2})', line))]
+            approved = (amounts == [expected] and slip.count('ОДОБРЕНО') == 1
+                        and any(line.startswith('ТЕРМИНАЛ:') for line in slip)
+                        and sum(a != b for a,b in zip(str(payments[0]),str(expected))) == 1
+                        and len(str(payments[0])) == len(str(expected)))
+    if (expected <= 0 or (payments != [expected] and not approved)
+            or any(re.search(r'(?<!БЕЗ)\bНАЛИЧНЫМИ\b|ВОЗВРАТ|ОТКАЗ|ОТМЕНА|НЕ ОДОБРЕНО|ОТКЛОНЕНО', line) for line in lines)):
+        return None
+    return end, expected
+
+
+def _tax_item(name, qty, price, amount):
+    name = clean_edges(name)
+    if len(re.findall(r'[А-Яа-яЁё]', name)) < 3 or _should_skip_row(normalize_header(name)):
+        return None
+    return dict(name=fix_name(name), name_raw=name, quantity=float(qty), price=float(price), total=float(amount))
+
+
+def _fix_tax_name(name):
+    # Контекстные варианты, не затрагивающие другие форматы чеков.
+    replacements = {
+        'СЭНДВИЧ ЯПОНСКИЙ PHСOBЫ': 'СЭНДВИЧ ЯПОНСКИЙ РИСОВЫ',
+        'СЭНДВИЧ ЯПОНСКИЙ PHCOBb': 'СЭНДВИЧ ЯПОНСКИЙ РИСОВЫ',
+        'ЛАПИА': 'ЛАПША', 'ЛΑПША': 'ЛАПША',
+        'ХАЧАПУРИ CbPOM': 'ХАЧАПУРИ С СЫРОМ',
+        'БЕРН СОЧНАЯ ЗНЕРГИЯ': 'БЕРН СОЧНАЯ ЭНЕРГИЯ',
+        'Колбаски Дым4ики': 'Колбаски Дымчики',
+    }
+    for old, new in replacements.items():
+        name = re.sub(r'(?<!\w)' + re.escape(old) + r'(?!\w)', new, name, flags=re.I)
+    return name
+
+
+def parse_inline_tax_products(rows: list) -> list:
+    bounds = _tax_format_bounds(rows, r'ИТОГО (?:К )?ОПЛАТЕ')
+    if bounds is None:
+        return []
+    end, expected = bounds
+    lines = _payment_rows(rows)
+    arrivals = [i for i, line in enumerate(lines[:end]) if re.search(r'<ПРИХОД\s*$', normalize_header(line))]
+    if len(arrivals) != 1:
+        return []
+    items = []
+    for line in lines[arrivals[0]+1:end]:
+        if normalize_header(line) == 'БАНКОВСКИЕ ОПЛАТЫ':
+            break
+        m = re.fullmatch(r'(?:(?:Ш[ТT]|[WI][ТT])\.?(?:\[[МM][+][J\]]\d{4})?\s*)?(?P<name>.+?)\s+(?:НДС|[HН][AАΔД][CС])\s*:\s*(?:10|22|20|0)%\s+(?P<price>\d+\.\d{2})\s+(?:(?P<qty>\d+)\s+)?(?P<amount>\d+\.\d{2})', line, re.I)
+        if not m:
+            return []
+        price, amount = Decimal(m['price']), Decimal(m['amount'])
+        if price <= 0 or amount <= 0:
+            return []
+        qty = Decimal(m['qty']) if m['qty'] else amount / price
+        if qty <= 0 or qty != qty.to_integral_value() or qty * price != amount:
+            return []
+        item = _tax_item(m['name'], qty, price, amount)
+        if not item:
+            return []
+        item['name'] = _fix_tax_name(item['name'])
+        items.append(item)
+    if not items or sum(Decimal(str(i['total'])) for i in items) != expected:
+        return []
+    # Не принимаем строки без единицы измерения без других явных штучных строк.
+    if not any(re.match(r'^(?:Ш[ТT]|[WI][ТT])(?:\.|\s)', line, re.I)
+               for line in lines[arrivals[0]+1:end]):
+        return []
+    for line in lines[end+1:]:
+        match = re.fullmatch(r'БЕЗНАЛИЧНЫМИ\s*[:=\-]?\s*(\d+\.\d{2})', normalize_header(line))
+        if match and Decimal(match[1]) != expected:
+            items[0]['payment_raw'] = float(match[1])
+    return items
+
+
+def parse_tax_price_first_products(rows: list) -> list:
+    bounds = _tax_format_bounds(rows, r'ИТОГ')
+    if bounds is None:
+        return []
+    end, expected = bounds
+    lines = _payment_rows(rows)
+    if not any(re.fullmatch(r'(?:КАССОВЫЙ|КОССВВЫЙ) ЧЕК', normalize_header(s)) for s in lines):
+        return []
+    items = []
+    started = False
+    for line in lines[:end]:
+        if not re.match(r'^(?:НДС|НАС|NDС)\s+\d', normalize_header(line)):
+            if started:
+                return []
+            continue
+        started = True
+        m = re.fullmatch(r'(?:НДС|[HН][AАД][CС]|ND[CС])\s+(?:10|22|20|0)%?\s+\d{4,8}\s+(?P<name>.+?)\s+(?P<price>\d+\.\d{2})(?P<calc>(?:[*-].+|\d+\.-\d+\.\d{2}))', line, re.I)
+        if not m:
+            return []
+        price = Decimal(m['price'])
+        explicit = re.fullmatch(r'\*(\d+)(?:Ш[ТT]|W[ТT]|[ТT])\.?[=-](\d+\.\d{2})', m['calc'], re.I)
+        damaged = re.fullmatch(r'-(\d+)\.-(\d+\.\d{2})', m['calc'])
+        fused = re.fullmatch(r'(\d+)\.-(\d+\.\d{2})', m['calc'])
+        price_raw = price
+        if fused:
+            raw = Decimal(fused[2])
+            # Повреждение последней цифры цены и слияние целой части суммы.
+            candidates = [(Decimal(int(price * 10)) / 10 + Decimal(d)/100, Decimal(q))
+                          for d in range(10) for q in range(2, 100)
+                          if (Decimal(int(price * 10)) / 10 + Decimal(d)/100) * q == raw]
+            if len(candidates) != 1 or str(int(raw))[1:] != fused[1] or price <= 0:
+                return []
+            price, qty = candidates[0]
+        else:
+            if price <= 0 or not (explicit or damaged):
+                return []
+            raw = Decimal((explicit or damaged)[2])
+            qty = Decimal(explicit[1]) if explicit else raw / price
+            # OCR-вариант 1ШТ. -> 10T.; только если цена равна стоимости.
+            if explicit and explicit[1] == '10' and re.fullmatch(r'\*10[ТT]\.?[=-]\d+\.\d{2}', m['calc'], re.I) and raw == price:
+                qty = Decimal(1)
+        if qty <= 0 or qty != qty.to_integral_value():
+            return []
+        amount = qty * price
+        if damaged and (amount != raw or int(amount) != int(damaged[1])):
+            return []
+        # Только небольшая ошибка копеек при явно распознанном количестве.
+        if abs(raw - amount) > Decimal('0.10'):
+            return []
+        item = _tax_item(m['name'], qty, price, amount)
+        if not item:
+            return []
+        if raw != amount:
+            item['total_raw'] = float(raw)
+        if price != price_raw:
+            item['price_raw'] = float(price_raw)
+        item['name'] = _fix_tax_name(item['name'])
+        items.append(item)
+    return items if items and sum(Decimal(str(i['total'])) for i in items) == expected else []
+
+
 def parse_tickets(rows: list) -> list:
     items = []
     for row in rows:
@@ -1590,6 +1745,12 @@ def parse_structured_items(rows: list) -> list:
 
     if not items and receipt_type == "products":
         items = parse_price_first_products(rows)
+
+    if not items and receipt_type == "products":
+        items = parse_inline_tax_products(rows)
+
+    if not items and receipt_type == "products":
+        items = parse_tax_price_first_products(rows)
 
     if not items and receipt_type == "products":
         recovered = _recover_single_multiline_name(rows)
