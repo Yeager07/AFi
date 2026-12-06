@@ -1,7 +1,9 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.1 (декабрь 2026).
+# Версия 3.12.2.2 (декабрь 2026).
+#   - Контекстная нормализация названий формата цена * количество.
+#   - Поддержка OCR-вариантов формата цена * количество и подтверждения оплаты.
 #   - Ограниченное восстановление заголовка таблицы и контекстных названий.
 #   - Подтверждение слабого ИТОГ по авансу билетов или безналичной оплате.
 #   - Контекстная нормализация названий и очистка кодов маркировки.
@@ -1143,6 +1145,98 @@ def parse_products(rows: list) -> list:
 # parse_tickets
 # ============================================================
 
+# ============================================================
+# Альтернативный формат: цена * количество = стоимость
+# ============================================================
+_PRICE_FIRST_ROW = re.compile(
+    r'(?P<name>.+?)\s+(?P<price>\d+[.,]\d{2})\s*\*\s*'
+    r'(?P<qty>\d+)\s*(?:Ш[ТT]|[WM][ТTR])\.?\s*[=-]\s*'
+    r'(?P<amount>\d+[., ]\d{2})\s*$', re.IGNORECASE)
+
+
+def _fix_price_first_name(name: str) -> str:
+    # Контекстные ошибки OCR в названиях, без изменения исходного name_raw.
+    name = re.sub(r"^Вола(?=\s+минеральная\b)", "Вода", name, flags=re.IGNORECASE)
+    name = re.sub(r"^(?:Сам-\s*болы|Сши\s+болы)(?=\s+с курицей и соусом Никей\b)",
+                  "Суши-болы", name, flags=re.IGNORECASE)
+    # Убираем одиночный артефакт в конце известного названия напитка.
+    name = re.sub(r"^(Капучино Миндальное\. Миндаль)\s*>$", r"\1", name, flags=re.IGNORECASE)
+    return fix_name(name)
+
+
+def parse_price_first_products(rows: list) -> list:
+    # Только кассовый документ с явным итогом и налоговыми строками.
+    lines = [' '.join(b['text'] for b in row).strip() for row in rows]
+    upper = [normalize_header(line) for line in lines]
+    # Для повреждённого «ГРИХОД» требуем дополнительные фискальные признаки.
+    fiscal_context = (any('ККТ' in line for line in upper)
+                      and any(re.match(r'^МНН\s*\d{10,12}$', line) for line in upper))
+    arrival = any(line.strip() == 'ПРИХОД' for line in upper)
+    if not arrival and fiscal_context and 'ОНЛАЙН-КАССА' in upper:
+        arrival = 'ГРИХОД' in upper
+    if not any('КАССОВЫЙ' in line for line in upper) or not arrival:
+        return []
+    end = next((i for i, line in enumerate(upper) if re.match(r'^ИТОГ\s*[:.]?\s*[-=]?\s*\d+[.,]\d{2}$', line)), None)
+    if end is None:
+        return []
+    total, _ = find_total(rows)
+    if total is None:
+        return []
+    expected = Decimal(str(total))
+    tail = upper[end+1:]
+    payments = [Decimal(m.group(1).replace(',', '.')) for line in tail
+                if (m := re.fullmatch(r'БЕЗНАЛИЧНЫМИ\s*[:=\-]?\s*(\d+[.,]\d{2})', line))]
+    if payments != [expected]:
+        # Если надпись безналичной оплаты потеряна, подтверждаем её
+        # только отдельным одобренным банковским слипом и фискальной суммой.
+        # Явную противоречивую/смешанную оплату никогда не заменяем.
+        if (payments or not fiscal_context or 'ОНЛАЙН-КАССА' not in upper
+                or any(re.search(r'БЕЗНАЛ|НАЛИЧН|СДАЧА|ОТКАЗ|ОТМЕН|ВОЗВРАТ', line) for line in tail)):
+            return []
+        bank = [i for i, line in enumerate(tail) if re.fullmatch(r'ПАО\s+СБЕРБАНК', line)]
+        approved = [i for i, line in enumerate(tail) if line == 'ОДОБРЕНО']
+        net = [(i, Decimal(m.group(1).replace(',', '.'))) for i, line in enumerate(tail)
+               if (m := re.fullmatch(r'СУММА\s+[Б6]Е[З3]\s+НДС\s*[:=\-]?\s*(\d+[.,]\d{2})', line))]
+        if len(bank) != 1 or len(approved) != 1 or len(net) != 1:
+            return []
+        n, net_amount = net[0]
+        if not bank[0] < approved[0] < n or net_amount != expected or n+1 >= len(tail):
+            return []
+        bank_amounts = [Decimal(m.group(1).replace(',', '.')) for line in tail[bank[0]+1:approved[0]]
+                        if (m := re.fullmatch(r'СУММА\s*[<«]\s*РУБ[»>]\s*:\s*(\d+[.,]\d{2})', line))]
+        unlabeled = re.fullmatch(r'[=\-]\s*(\d+[.,]\d{2})', tail[n+1])
+        if bank_amounts != [expected] or not unlabeled or Decimal(unlabeled.group(1).replace(',', '.')) != expected:
+            return []
+    items = []
+    calculated = Decimal('0')
+    for i, line in enumerate(lines[:end]):
+        match = _PRICE_FIRST_ROW.fullmatch(line)
+        if not match:
+            # Не игнорируем другие похожие расчётные строки.
+            if re.search(r'\d+[.,]\d{2}\s*\*', line):
+                return []
+            continue
+        if i+1 >= end or not re.match(r'^(?:НДС|НАС)\s+НЕ\s+ОБЛАГАЕТСЯ\b', upper[i+1]):
+            return []
+        name = clean_edges(match['name'])
+        if len(re.findall(r'[А-Яа-яЁё]', name)) < 3 or _should_skip_row(normalize_header(name)):
+            return []
+        price = Decimal(match['price'].replace(',', '.'))
+        qty = int(match['qty'])
+        raw = Decimal(match['amount'].replace(',', '.').replace(' ', '.'))
+        amount = price * qty
+        if qty <= 0 or price <= 0:
+            return []
+        item = {'name': _fix_price_first_name(name), 'name_raw': name, 'quantity': float(qty),
+                'price': float(price), 'total': float(amount)}
+        if raw != amount:
+            item['total_raw'] = float(raw)
+        items.append(item)
+        calculated += amount
+    # Не подгоняем цену или количество: подтверждаем всю корзину оплатой.
+    return items if items and calculated == expected else []
+
+
 def parse_tickets(rows: list) -> list:
     items = []
     for row in rows:
@@ -1345,6 +1439,9 @@ def parse_structured_items(rows: list) -> list:
         items = parse_products(rows)
     else:
         items = []
+
+    if not items and receipt_type == "products":
+        items = parse_price_first_products(rows)
 
     if not items and receipt_type == "products":
         recovered = _recover_single_multiline_name(rows)

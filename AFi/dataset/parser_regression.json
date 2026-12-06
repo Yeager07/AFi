@@ -26,6 +26,10 @@
     "006_Bilet_4",
     "012_Chijik_2",
     "014_Energy_1",
+    "017_Jiznmart_1",
+    "018_Jiznmart_2",
+    "019_Jiznmart_3",
+    "020_Jiznmart_4",
     "028_Monetka_1",
     "029_Monetka_10",
     "030_Monetka_11",
@@ -691,7 +695,7 @@
       "baseline_status": "match",
       "baseline_sum": 297.0,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
@@ -701,8 +705,8 @@
       "total_found": 297.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Капучино Миндальное. Миндаль",
+          "name_raw": "Капучино Миндальное. Миндаль>",
           "quantity": 1.0,
           "price": 297.0,
           "total": 297.0
@@ -720,21 +724,28 @@
       "baseline_status": "match",
       "baseline_sum": 308.0,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 2,
       "items_sum": 308.0,
       "total_found": 308.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Суши-болы с курицей и соусом Никей",
+          "name_raw": "Сши болы с курицей и соусом Никей",
           "quantity": 1.0,
-          "price": 308.0,
-          "total": 308.0
+          "price": 138.0,
+          "total": 138.0
+        },
+        {
+          "name": "Куриная котлета с рисом и овощами",
+          "name_raw": "Куриная котлета с рисом и овощами",
+          "quantity": 1.0,
+          "price": 170.0,
+          "total": 170.0
         }
       ],
       "receipt_total": 308.0,
@@ -749,7 +760,7 @@
       "baseline_status": "match",
       "baseline_sum": 34.0,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
@@ -759,8 +770,8 @@
       "total_found": 34.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Вода минеральная негазированная 0.3",
+          "name_raw": "Вода минеральная негазированная 0.3",
           "quantity": 1.0,
           "price": 34.0,
           "total": 34.0
@@ -778,21 +789,29 @@
       "baseline_status": "match",
       "baseline_sum": 246.0,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
       "receipt_type": "products",
-      "items_count": 1,
+      "items_count": 2,
       "items_sum": 246.0,
       "total_found": 246.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Капучино",
+          "name_raw": "Капучино",
           "quantity": 1.0,
-          "price": 246.0,
-          "total": 246.0
+          "price": 212.0,
+          "total": 212.0
+        },
+        {
+          "name": "Вода минеральная газированная 0.3 литра",
+          "name_raw": "Вола минеральная газированная 0.3 литра",
+          "quantity": 1.0,
+          "price": 34.0,
+          "total": 34.0,
+          "total_raw": 24.0
         }
       ],
       "receipt_total": 246.0,
