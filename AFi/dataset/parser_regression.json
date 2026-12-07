@@ -32,6 +32,8 @@
     "012_Chijik_2",
     "013_Chijik_3",
     "014_Energy_1",
+    "015_Faberlik_1",
+    "016_Faberlik_2",
     "017_Jiznmart_1",
     "018_Jiznmart_2",
     "019_Jiznmart_3",
@@ -954,21 +956,59 @@
       "baseline_status": "match",
       "baseline_sum": 2072.0,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
+      "verified_items_match": true,
+      "verified_total": 2072.0,
+      "verified_total_matches": true,
       "receipt_type": "form",
-      "items_count": 1,
+      "items_count": 6,
       "items_sum": 2072.0,
       "total_found": 2072.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Биологически активная добавка к пище \"Магний B6 капс\"(\"Magnesium B6 caps\")",
+          "name_raw": "Биологически активная добавка а к пище \"Marний B6 kanc\"(\"Magnesium B6 caps\")",
           "quantity": 1.0,
-          "price": 2072.0,
-          "total": 2072.0
+          "price": 559.0,
+          "total": 559.0
+        },
+        {
+          "name": "Биологически активная добавка к пище Пиколинат цинка",
+          "name_raw": "Биологически активная добавка к пище Пиколинат цинка",
+          "quantity": 1.0,
+          "price": 444.0,
+          "total": 444.0
+        },
+        {
+          "name": "БАД к пище\"ВИТАМИН D3 ХОЛЕКАЛЬЦИФЕРОЛ КАПС\" \"VITAMIN D3 CAPS\")",
+          "name_raw": "6АД к пище\"ВИТАМИН D3 ХОЛЕКАЛЬЦИФЕРОЛ КАПС\" \"УИТАМИН ДЗ САРS\")",
+          "quantity": 1.0,
+          "price": 599.0,
+          "total": 599.0
+        },
+        {
+          "name": "ПЭ БИО пакет-майка 26*44см белый",
+          "name_raw": "ПЭ 5NО пакет-майка 26*44см белый",
+          "quantity": 1.0,
+          "price": 2.0,
+          "total": 2.0
+        },
+        {
+          "name": "Крем-гель для душа серии COCO Rituals",
+          "name_raw": "Крем-гель для Аywa серии COCO Rituals",
+          "quantity": 1.0,
+          "price": 319.0,
+          "total": 319.0
+        },
+        {
+          "name": "Оплата доставки",
+          "name_raw": "Оплата доставки",
+          "quantity": 1.0,
+          "price": 149.0,
+          "total": 149.0
         }
       ],
       "receipt_total": 2072.0,
@@ -983,21 +1023,66 @@
       "baseline_status": "match",
       "baseline_sum": 989.0,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
+      "verified_items_match": true,
+      "verified_total": 989.0,
+      "verified_total_matches": true,
       "receipt_type": "form",
-      "items_count": 1,
+      "items_count": 7,
       "items_sum": 989.0,
       "total_found": 989.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "серии ZIMA 2027",
+          "name_raw": "серии ZIMA2027",
           "quantity": 1.0,
-          "price": 989.0,
-          "total": 989.0
+          "price": 180.0,
+          "total": 180.0
+        },
+        {
+          "name": "Бальзам ДЛЯ губ серии ZIMA",
+          "name_raw": "Бальзам ДЛЯ ry6 серии ZIMA",
+          "quantity": 1.0,
+          "price": 87.0,
+          "total": 87.0
+        },
+        {
+          "name": "\"Концентрированный гель 3в1 для стирки цветных И белых тканей серии Faberlic Home",
+          "name_raw": "\"Концентрированный гель 3в1 ДЛЯ я стирки ЦВеТНЫх И белых тканей серии Faberlic Home",
+          "quantity": 2.0,
+          "price": 311.0,
+          "total": 622.0
+        },
+        {
+          "name": "\"Парфюмерная вода ДЛЯ женщин FABERLIC beautycafe Cherry 15 МЛ",
+          "name_raw": "\"Парфюмерная вода ДЛЯ женщин FABERLIC beautycafe Cherry 15 МЛ",
+          "quantity": 1.0,
+          "price": 0.25,
+          "total": 0.25
+        },
+        {
+          "name": "\"Парфюмерная вода ДЛЯ женщин FABERLIC SHAMELESS 15 МЛ",
+          "name_raw": "\"Парфюмерная вода ДЛЯ женщин FABERLIC SHAM ELESS 15 МЛ",
+          "quantity": 1.0,
+          "price": 0.25,
+          "total": 0.25
+        },
+        {
+          "name": "Экстраобъемная тушь ДЛЯ ресниц Russian Volume тон черный",
+          "name_raw": "Экстраобъемная TYШЬ ДЛЯ pecnuc Russian Volume TOH черный",
+          "quantity": 1.0,
+          "price": 0.5,
+          "total": 0.5
+        },
+        {
+          "name": "Оплата доставки",
+          "name_raw": "Оnnaтa доставки",
+          "quantity": 1.0,
+          "price": 99.0,
+          "total": 99.0
         }
       ],
       "receipt_total": 989.0,

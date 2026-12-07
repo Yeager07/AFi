@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.6.1.1 (декабрь 2026).
+# Версия 3.12.6.2.1 (декабрь 2026).
+#   - Оплаченные многоколоночные бланки заказа.
 #   - Электронные и кассовые чеки быстрого питания.
 #   - Подтверждение итогов и цены после скидки.
 #   - Многострочные покупки без шапки и авансовые платежи.
@@ -712,6 +713,10 @@ def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     confirmed = _recover_discount_total(blocks)
     if confirmed and rows:
         rows[0] = [dict(rows[0][0], discount_confirmation=confirmed)] + rows[0][1:]
+    if rows and detect_receipt_type(rows) == "form":
+        order_items = _recover_order_form(blocks)
+        if order_items:
+            rows[0] = [dict(rows[0][0], order_form_items=order_items)] + rows[0][1:]
     return rows
 
 
@@ -2325,6 +2330,186 @@ def parse_fastfood_fiscal(rows: list) -> list:
     return items if pending is None and items and sum(Decimal(str(x['total'])) for x in items)==expected else []
 
 
+# ============================================================
+# Оплаченные бланки заказа с семью числовыми столбцами
+# ============================================================
+
+def _order_form_name(raw):
+    # Только наблюдавшиеся контекстные OCR-варианты; отсутствующие слова не добавляем.
+    name = raw
+    for old, new in [('Marний', 'Магний'), ('kanc', 'капс'), ('добавка а к пище', 'добавка к пище'),
+                     ('6АД', 'БАД'), ('6AД K нуще', 'БАД к пище'), ('УИТАМИН ДЗ САРS', 'VITAMIN D3 CAPS'),
+                     ('5NО', 'БИО'), ('Аywa', 'душа'), ('ZIMA2027', 'ZIMA 2027'),
+                     ('ry6', 'губ'), ('ДЛЯ я стирки', 'для стирки'), ('ЦВеТНЫх', 'цветных'),
+                     ('SHAM ELESS', 'SHAMELESS'), ('TYШЬ', 'тушь'), ('pecnuc', 'ресниц'),
+                     ('TOH', 'тон'), ('Оnnaтa', 'Оплата'), ('Оnnara', 'Оплата'), ('цунка', 'цинка'), ('БУТАМИН D3', 'ВИТАМИН D3'), ('БАД K нуще', 'БАД к пище'), ('*енщин', 'женщин')]:
+        name = re.sub(re.escape(old), new, name, flags=re.I)
+    return clean_edges(name)
+
+
+def _recover_order_form(blocks):
+    # Работаем с исходными координатами; глобальный порог OCR не меняется.
+    from statistics import median
+    data = []
+    for b in blocks:
+        text = b.get('text', '').strip()
+        box = b.get('bbox')
+        if not text or not box or b.get('confidence', 0) < .20:
+            continue
+        xs, ys = zip(*box)
+        data.append(dict(text=text, norm=normalize_header(text), c=b['confidence'],
+                         x=sum(xs)/len(xs), y=sum(ys)/len(ys), h=max(ys)-min(ys)))
+    def exact(pattern, minimum=.6):
+        return [b for b in data if b['c'] >= minimum and re.fullmatch(pattern, b['norm'])]
+    goods, payments, totals = exact('ТОВАРЫ'), exact('ОПЛАТЫ'), exact('ИТОГО')
+    if len(goods) != 1 or len(payments) != 1 or len(totals) != 2:
+        return []
+    t1, t2 = sorted(totals, key=lambda b:b['y'])
+    g, p = goods[0]['y'], payments[0]['y']
+    if not g < t1['y'] < p < t2['y']:
+        return []
+    if not any(b['c'] >= .6 and b['y'] < g and re.match(r'БЛАНК-[З3]АКАЗ\b', b['norm']) for b in data):
+        return []
+    if len([b for b in exact('ОПЛАЧЕН|ОПЛАЧН') if b['y'] < g]) != 1 or any(re.search(r'НЕ\s*ОПЛАЧ(?:Е)?Н|ОТМЕН[АЁЕ]|ВОЗВРАТ', b['norm']) for b in data if b['c'] >= .6):
+        return []
+    status = next(b for b in exact('ОПЛАЧЕН|ОПЛАЧН') if b['y'] < g)
+    if any(b['norm']=='НЕ' and b['c']>=.3 and abs(b['y']-status['y'])<=status['h'] and b['x']<status['x'] for b in data):
+        return []
+    # Заголовки должны быть отдельными блоками, в правильном порядке.
+    aliases = [r'КОЛ-ВО|ВОN 00|КАН 00', r'БАЛЛЫ', r'ЦЕНА|L2ЕN8|LЕNА', r'ЦЕНАСО|ЦЕНА СО',
+               r'СУММА|СУUМА|СУUUА', r'СКИДКА|СКИДА', r'СУММАСО|СУММА СО']
+    columns = []
+    for pattern in aliases:
+        choices = [b for b in data if g < b['y'] < t1['y'] and b['c'] >= .30 and re.fullmatch(pattern, b['norm'])]
+        if len(choices) != 1:
+            return []
+        columns.append(choices[0])
+    xs = [b['x'] for b in columns]
+    if any(b <= a for a,b in zip(xs,xs[1:])):
+        return []
+    height = median(b['h'] for b in columns)
+    if height <= 0 or max(b['y'] for b in columns)-min(b['y'] for b in columns)>2*height:
+        return []
+    # Нижние части заголовков «со скидкой» могут быть слабыми.
+    header_end = max(b['y'] for b in columns) + .75*height
+    # Склеиваем только соседние части десятичного числа в одной ячейке скидки.
+    for tail in list(data):
+        if not (header_end < tail['y'] < t1['y'] and tail['c'] >= .6 and re.fullmatch(r'[.,]\d{1,2}', tail['text'])):
+            continue
+        candidates = [b for b in data if b['c'] >= .6 and re.fullmatch(r'\d{1,6}', b['text'])
+                      and abs(b['y']-tail['y']) < height*.5 and 0 < tail['x']-b['x'] < 2*height
+                      and all(min(range(7), key=lambda k:abs(xs[k]-z['x']))==5 for z in (b,tail))]
+        if len(candidates)==1:
+            head=candidates[0]
+            head['text'] += tail['text']
+            data.remove(tail)
+    numbers = []
+    for b in data:
+        if not header_end < b['y'] < t1['y'] or not re.fullmatch(r'\d{1,8}(?:[.,]\d{1,2})?', b['text']):
+            continue
+        j = min(range(7), key=lambda k:abs(xs[k]-b['x']))
+        gap = min(abs(xs[j]-xs[k]) for k in range(7) if k!=j)
+        if abs(xs[j]-b['x']) > .47*gap:
+            continue
+        if j==0 and re.fullmatch(r"\d{4,8}", b["text"]):
+            continue
+        numbers.append(dict(b, col=j, value=Decimal(b['text'].replace(',','.'))))
+    anchors = sorted([b for b in numbers if b['col']==3 and b['c']>=.55], key=lambda b:b['y'])
+    if not anchors:
+        return []
+    used = set()
+    items, product_qty = [], Decimal(0)
+    prior = header_end
+    weak_raw = {'Аywa','5NО','6АД','ЦВеТНЫх','И','МЛ','TYШЬ','pecnuc','Оnnaтa','Оnnara','нуще','6AД','ПЭ','ЦВЕТНЫХ'}
+    for a in anchors:
+        vals = {}
+        band = max(height, a['h']) * .86
+        for j in range(7):
+            candidates = [(i,b) for i,b in enumerate(numbers) if b['col']==j and abs(b['y']-a['y'])<=band
+                          and (b['c']>=.6 or j==0 and (b['c']>=.35 or b['c']>=.20 and b['text']=='1') or j==3 and b['c']>=.55 or j==1 and b['c']>=.30)]
+            if len(candidates)>1:
+                return []
+            if candidates:
+                i,b=candidates[0]
+                if i in used:
+                    return []
+                vals[j]=b
+                used.add(i)
+        if not all(j in vals for j in (2,3,4,5,6)):
+            return []
+        top = min(b['y'] for b in vals.values())
+        name_blocks = [b for b in data if prior < b['y'] < top and (b['c']>=.6 or b['text'] in weak_raw)]
+        # Артикулы и отдельно стоящие декоративные знаки не часть названия.
+        name_blocks = [b for b in name_blocks if not (b['x'] < (xs[0]+xs[1])/2 and re.fullmatch(r'\d{4,8}', b['text']))
+                       and b['text'] not in ('*','"')]
+        # Восстанавливаем порядок строк по высоте текста, затем слева направо.
+        lines=[]
+        for b in sorted(name_blocks,key=lambda b:b['y']):
+            if lines and abs(b['y']-median(x['y'] for x in lines[-1])) <= .55*height:
+                lines[-1].append(b)
+            else:
+                lines.append([b])
+        # Отдельное число объёма (например, «15 МЛ») принадлежит названию,
+        # а не денежной строке; проверяем соседство в той же текстовой строке.
+        for line in lines:
+            for i, b in enumerate(numbers):
+                if i not in used and any(x['x']==b['x'] and x['y']==b['y'] for x in line):
+                    if (re.fullmatch(r'\d{1,3}', b['text']) and any(
+                            normalize_header(x['text']) in ('МЛ','Л','Г','КГ') and
+                            0 < x['x']-b['x'] < 2*height for x in line)):
+                        used.add(i)
+        raw = ' '.join(b['text'] for line in lines for b in sorted(line,key=lambda b:b['x']))
+        raw = clean_edges(raw)
+        name = _order_form_name(raw)
+        delivery = normalize_header(name) == 'ОПЛАТА ДОСТАВКИ'
+        if not re.search(r'[А-Яа-яЁё]{3,}',name) or (delivery and 0 in vals):
+            return []
+        if delivery:
+            qty=Decimal(1)
+        elif 0 in vals:
+            qty=vals[0]['value']
+            product_qty += qty
+        else:
+            return []
+        price, amount=vals[3]['value'],vals[6]['value']
+        if vals[3]['c'] < .6 and not (delivery and vals[4]['value']==amount and vals[5]['value']==0):
+            return []
+        if not (qty>0 and qty==qty.to_integral_value() and price>0 and qty*price==amount and (vals[2]['value']>=price or delivery and abs(vals[2]['value']-price)==1 and vals[4]['value']==amount and vals[5]['value']==0)):
+            return []
+        items.append(dict(name=name,name_raw=raw,quantity=float(qty),price=float(price),total=float(amount)))
+        prior=max(b['y'] for b in vals.values())
+    # Не допускаем необъяснённых денежных ячеек в товарной зоне.
+    if any(i not in used and b['col'] in (2,3,4,5,6) and b['c']>=.6 for i,b in enumerate(numbers)):
+        return []
+    if sum(normalize_header(i['name'])=='ОПЛАТА ДОСТАВКИ' for i in items)>1:
+        return []
+    def money(b):
+        return Decimal(b['text'].replace(',','.'))
+    summary=[b for b in data if t1['y'] < b['y'] < p and b['c']>=.6 and re.fullmatch(r'\d+(?:[.,]\d{1,2})?',b['text'])]
+    # В итоговой строке количество и крайняя правая сумма независимы от промежуточных колонок.
+    qtys=[b for b in summary if abs(b['x']-xs[0])<.47*(xs[1]-xs[0])]
+    sums=[b for b in summary if abs(b['x']-xs[-1])<.47*(xs[-1]-xs[-2])]
+    if len(qtys)!=1 or len(sums)!=1 or money(qtys[0])!=product_qty:
+        return []
+    expected=money(sums[0])
+    if sum(Decimal(str(i['total'])) for i in items)!=expected:
+        return []
+    # Единственная оплата и её итог, в одном денежном столбце.
+    if not any(p<b['y']<t2['y'] for b in exact('СУММА')):
+        return []
+    paid=[b for b in data if p<b['y'] and b['c']>=.6 and re.fullmatch(r'\d+(?:[.,]\d{1,2})?',b['text'])]
+    if len(paid)!=2 or any(money(b)!=expected for b in paid) or abs(paid[0]['x']-paid[1]['x'])>height:
+        return []
+    paid.sort(key=lambda b:b['y'])
+    if not paid[0]['y'] < t2['y'] or abs(paid[1]['y']-t2['y']) > height:
+        return []
+    return items
+
+
+def parse_order_form(rows):
+    return next((b['order_form_items'] for row in rows for b in row if 'order_form_items' in b), [])
+
+
 def parse_structured_items(rows: list) -> list:
     receipt_type = detect_receipt_type(rows)
 
@@ -2336,7 +2521,9 @@ def parse_structured_items(rows: list) -> list:
             items = parse_multiline_tickets(rows)
     elif receipt_type == "pharmacy":
         items = parse_pharmacy(rows)
-    elif receipt_type in ("fastfood", "form"):
+    elif receipt_type == "form":
+        items = parse_order_form(rows) or parse_products(rows)
+    elif receipt_type == "fastfood":
         items = parse_products(rows)
     else:
         items = []

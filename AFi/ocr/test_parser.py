@@ -24,7 +24,13 @@ MATCH_TOLERANCE_RUB = 2.0
 MATCH_TOLERANCE_PCT = 0.01
 ITEM_TOLERANCE_RUB = 0.01
 # Независимые эталоны по оригиналам фотографий; старый аудит не переписываем.
-VERIFIED_RECEIPT_TOTALS = {'025_Magnit_2': Decimal('129.99')}
+VERIFIED_RECEIPT_TOTALS = {'025_Magnit_2': Decimal('129.99'),
+                           '015_Faberlik_1': Decimal('2072'), '016_Faberlik_2': Decimal('989')}
+# Эталоны (количество, цена, стоимость), подтверждённые фотографиями.
+VERIFIED_FORM_ITEMS = {
+    '015_Faberlik_1': [(1,559,559),(1,444,444),(1,599,599),(1,2,2),(1,319,319),(1,149,149)],
+    '016_Faberlik_2': [(1,180,180),(1,87,87),(2,311,622),(1,.25,.25),(1,.25,.25),(1,.5,.5),(1,99,99)],
+}
 SUCCESS = {'match', 'inferred'}
 STATUSES = ('match', 'inferred', 'mismatch', 'empty', 'error')
 LABELS = {'match': 'OK', 'inferred': 'INFERRED', 'mismatch': 'MISMATCH',
@@ -137,6 +143,11 @@ def run_receipt(audit_dir: Path, baseline: dict, parser) -> dict:
         if verified_total is not None:
             verified_match = (total is not None and Decimal(str(total)) == verified_total
                               and Decimal(str(items_sum)) == verified_total)
+            if slug in VERIFIED_FORM_ITEMS:
+                observed = sorted(tuple(Decimal(str(i[k])) for k in ('quantity','price','total')) for i in items)
+                reference = sorted(tuple(Decimal(str(v)) for v in i) for i in VERIFIED_FORM_ITEMS[slug])
+                result['verified_items_match'] = observed == reference
+                verified_match = verified_match and result['verified_items_match']
             result.update(verified_total=float(verified_total), verified_total_matches=verified_match)
             if not verified_match:
                 status = 'mismatch'
