@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.6.3 (декабрь 2026).
+# Версия 3.12.7.1 (декабрь 2026).
+#   - Защита резервного результата для неподтверждённых операций.
 #   - Подтверждённые автобусные билеты, терминальные оплаты и переводы СБП.
 #   - Оплаченные многоколоночные бланки заказа.
 #   - Электронные и кассовые чеки быстрого питания.
@@ -2584,8 +2585,57 @@ def parse_bank_transfer(rows: list) -> list:
     return _operation_item("Перевод по СБП", raw[names[0]], 1, amount, amount)
 
 
+# ============================================================
+# Защита резервного результата (v3.12.7.1)
+# ============================================================
+
+
+def _has_rejected_operation(rows: list, receipt_type: str) -> bool:
+    lines = [normalize_header(x) for x in _payment_rows(rows)]
+    if receipt_type in ("transfer", "terminal", "tickets", "form"):
+        if any(_OPERATION_REJECT.search(x) for x in lines):
+            return True
+    # Явные фискальные возвраты и отдельные статусы отказа, а не
+    # произвольное вхождение слова в название товара или рекламу.
+    if any(re.fullmatch(r'(?:КАССОВЫЙ ЧЕК\s*[/ :]*\s*)?ВОЗВРАТ ПРИХОДА[.:]?', x)
+           or re.fullmatch(r'(?:НЕ ОДОБРЕНО|ОТКЛОНЕНО|ОТКАЗ В ОПЛАТЕ|ОПЕРАЦИЯ ОТМЕНЕНА)[.:]?', x)
+           for x in lines):
+        return True
+    if receipt_type == "form":
+        # Для бланка недостаточно наличия суммы: нужен статус оплаты.
+        head = []
+        for x in lines:
+            if x == "ТОВАРЫ":
+                break
+            head.append(x)
+        if any(re.search(r'\bНЕ\s*ОПЛАЧ(?:Е)?Н\b', x) for x in head):
+            return True
+        if any(x == "НЕ" and i + 1 < len(head) and head[i+1] in ("ОПЛАЧЕН", "ОПЛАЧН")
+               for i, x in enumerate(head)):
+            return True
+        if not any(re.fullmatch(r'(?:СОСТОЯНИЕ\s*:?\s*)?ОПЛАЧ(?:Е)?Н', x)
+                   or re.search(r'\sОПЛАЧ(?:Е)?Н$', x) for x in head):
+            return True
+    return False
+
+
+def _can_use_fallback(rows: list, receipt_type: str) -> bool:
+    if _has_rejected_operation(rows, receipt_type):
+        return False
+    # Отказ специализированного обработчика не подтверждает оплату.
+    # Не превращаем такой отказ в расход с произвольной суммой.
+    if receipt_type in ("terminal", "transfer", "form"):
+        return False
+    if receipt_type == "tickets" and any(
+            normalize_header(x) == "БИЛЕТ НА АВТОБУС" for x in _payment_rows(rows)):
+        return False
+    return True
+
+
 def parse_structured_items(rows: list) -> list:
     receipt_type = detect_receipt_type(rows)
+    if _has_rejected_operation(rows, receipt_type):
+        return []
 
     if receipt_type == "products":
         items = parse_discount_products(rows) or parse_products(rows)
@@ -2598,7 +2648,7 @@ def parse_structured_items(rows: list) -> list:
     elif receipt_type == "pharmacy":
         items = parse_pharmacy(rows)
     elif receipt_type == "form":
-        items = parse_order_form(rows) or parse_products(rows)
+        items = parse_order_form(rows)
     elif receipt_type == "fastfood":
         items = parse_products(rows)
     elif receipt_type == "terminal":
@@ -2641,7 +2691,7 @@ def parse_structured_items(rows: list) -> list:
 
     items = aggregate_duplicates(items)
 
-    if not items:
+    if not items and _can_use_fallback(rows, receipt_type):
         total, _ = find_total(rows)
         if total:
             items = make_fallback_item(total)

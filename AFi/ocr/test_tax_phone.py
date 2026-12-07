@@ -28,7 +28,7 @@ class TaxPhoneTests(unittest.TestCase):
         self.assertEqual(items[1]['total_raw'],89.90)
 
     def test_no_approval(self):
-        self.assertEqual(self.parse(0,{'ОДОБРЕНО':'НЕ ОДОБРЕНО'})[0]['name'],'Чек')
+        self.assertEqual(self.parse(0,{'ОДОБРЕНО':'НЕ ОДОБРЕНО'}), [])
 
     def test_conflicting_bank_amount(self):
         self.assertEqual(self.parse(0,{'539.96':'537.96'})[0]['name'],'Чек')
