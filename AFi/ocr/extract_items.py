@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.6.2.1 (декабрь 2026).
+# Версия 3.12.6.3 (декабрь 2026).
+#   - Подтверждённые автобусные билеты, терминальные оплаты и переводы СБП.
 #   - Оплаченные многоколоночные бланки заказа.
 #   - Электронные и кассовые чеки быстрого питания.
 #   - Подтверждение итогов и цены после скидки.
@@ -2510,6 +2511,79 @@ def parse_order_form(rows):
     return next((b['order_form_items'] for row in rows for b in row if 'order_form_items' in b), [])
 
 
+# ============================================================
+# Подтверждённые операции без товарной таблицы (v3.12.6.3)
+# ============================================================
+
+_OPERATION_REJECT = re.compile(r'\b(?:НЕ\s+ОДОБРЕНО|ОТКАЗ\w*|ОТКЛОН\w*|ОТМЕН\w*|ВОЗВРАТ\w*|НЕ\s+ВЫПОЛНЕН\w*)\b')
+
+
+def _operation_item(name, raw, quantity, price, total):
+    return [{"name": name, "name_raw": raw, "quantity": float(quantity),
+             "price": float(price), "total": float(total)}]
+
+
+def parse_transport_ticket(rows: list) -> list:
+    if detect_receipt_type(rows) != "tickets":
+        return []
+    raw = _payment_rows(rows)
+    lines = [normalize_header(x) for x in raw]
+    if any(_OPERATION_REJECT.search(x) for x in lines):
+        return []
+    names = [i for i, x in enumerate(lines) if x == "БИЛЕТ НА АВТОБУС"]
+    tariffs = [(i, m) for i, x in enumerate(lines) if (m := re.fullmatch(r'СТОИМОСТЬ ПО ТАРИФУ\s*[:=]?\s*(\d+(?:[.,]\d{2})?)', x))]
+    fiscal = [i for i, x in enumerate(lines) if x == "КАССОВЫЙ ЧЕК/ПРИХОД"]
+    calcs = [(i, m) for i, x in enumerate(lines) if (m := re.fullmatch(r'(\d+)\s*[XХ×*]\s*(\d+[.,]\d{2})', x))]
+    paid = [(i, m) for i, x in enumerate(lines) if (m := re.fullmatch(r'ПОЛУЧЕНО\s*:\s*(\d+[.,]\d{2})', x))]
+    if not all(len(x) == 1 for x in (names, tariffs, fiscal, calcs, paid)):
+        return []
+    ti, tm = tariffs[0]; ci, cm = calcs[0]; pi, pm = paid[0]
+    if not names[0] < ti < fiscal[0] < ci < pi or ci + 1 >= pi:
+        return []
+    if not re.search(r'Б[ИHН]ЛЕТ.*ПАССАЖИРСК', lines[ci-1]):
+        return []
+    qty = int(cm[1]); price = Decimal(cm[2].replace(',', '.'))
+    tariff = Decimal(tm[1].replace(',', '.')); payment = Decimal(pm[1].replace(',', '.'))
+    amount = _payment_amount(raw[ci+1]); total, _ = find_total(rows)
+    if not (0 < qty <= 100 and price > 0 and tariff == price and amount is not None
+            and total is not None and qty * price == Decimal(str(amount)) == payment == Decimal(str(total))):
+        return []
+    return _operation_item("Билет на автобус", raw[names[0]], qty, price, amount)
+
+
+def parse_terminal_payment(rows: list) -> list:
+    if detect_receipt_type(rows) != "terminal" or not _is_terminal_receipt(rows):
+        return []
+    raw = _payment_rows(rows); lines = [normalize_header(x) for x in raw]
+    if any(_OPERATION_REJECT.search(x) for x in lines):
+        return []
+    labels = [x for x in lines if _TERMINAL_LABEL.fullmatch(x)]
+    approved = [i for i, x in enumerate(lines) if re.fullmatch(r'ОДОБРЕНО\s*[:.!]?', x)]
+    operations = [i for i, x in enumerate(lines) if re.fullmatch(r'ОПЛАТА\s*[:.]?', x)]
+    amount, _ = _find_payment_total(rows, "terminal")
+    if len(labels) != 1 or len(approved) != 1 or len(operations) != 1 or operations[0] >= approved[0] or amount is None or find_total(rows)[0] != amount:
+        return []
+    return _operation_item("Оплата через терминал", raw[operations[0]], 1, amount, amount)
+
+
+def parse_bank_transfer(rows: list) -> list:
+    if detect_receipt_type(rows) != "transfer":
+        return []
+    raw = _payment_rows(rows); lines = [normalize_header(x) for x in raw]
+    if any(_OPERATION_REJECT.search(x) for x in lines):
+        return []
+    names = [i for i, x in enumerate(lines) if x == "ПЕРЕВОД ПО СБП"]
+    labels = [i for i, x in enumerate(lines) if _TRANSFER_LABEL.fullmatch(x)]
+    if len(names) != 1 or len(labels) != 1 or names[0] >= labels[0] or "ЧЕК ПО ОПЕРАЦИИ" not in lines:
+        return []
+    if not any(x.startswith("НОМЕР ОПЕРАЦИИ В СБП") for x in lines):
+        return []
+    amount, _ = _find_payment_total(rows, "transfer")
+    if amount is None or find_total(rows)[0] != amount:
+        return []
+    return _operation_item("Перевод по СБП", raw[names[0]], 1, amount, amount)
+
+
 def parse_structured_items(rows: list) -> list:
     receipt_type = detect_receipt_type(rows)
 
@@ -2519,12 +2593,18 @@ def parse_structured_items(rows: list) -> list:
         items = parse_tickets(rows)
         if not items:
             items = parse_multiline_tickets(rows)
+        if not items:
+            items = parse_transport_ticket(rows)
     elif receipt_type == "pharmacy":
         items = parse_pharmacy(rows)
     elif receipt_type == "form":
         items = parse_order_form(rows) or parse_products(rows)
     elif receipt_type == "fastfood":
         items = parse_products(rows)
+    elif receipt_type == "terminal":
+        items = parse_terminal_payment(rows)
+    elif receipt_type == "transfer":
+        items = parse_bank_transfer(rows)
     else:
         items = []
 

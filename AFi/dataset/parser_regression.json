@@ -22,6 +22,7 @@
     "048_Perevod_1"
   ],
   "changed_items": [
+    "004_Bilet_2",
     "005_Bilet_3",
     "006_Bilet_4",
     "007_Burgerking_1",
@@ -178,7 +179,7 @@
       "baseline_status": "match",
       "baseline_sum": 735.0,
       "status": "match",
-      "items_equal": true,
+      "items_equal": false,
       "warnings": [],
       "baseline_warnings": [],
       "error": null,
@@ -188,8 +189,8 @@
       "total_found": 735.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Билет на автобус",
+          "name_raw": "БИЛЕТ НА АВТОБУС",
           "quantity": 1.0,
           "price": 735.0,
           "total": 735.0
@@ -937,8 +938,8 @@
       "total_found": 500.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Оплата через терминал",
+          "name_raw": "ОПЛАТА",
           "quantity": 1.0,
           "price": 500.0,
           "total": 500.0
@@ -3062,8 +3063,8 @@
       "total_found": 500.0,
       "items": [
         {
-          "name": "Чек",
-          "name_raw": "Чек",
+          "name": "Перевод по СБП",
+          "name_raw": "Перевод по СБП",
           "quantity": 1.0,
           "price": 500.0,
           "total": 500.0
