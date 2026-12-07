@@ -1,7 +1,9 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.7.2 (декабрь 2026).
+# Версия 3.12.7.4 (декабрь 2026).
+#   - Контекстная классификация документов.
+#   - Защита восстановления OCR: исходные блоки, независимость подтверждений, неоднозначность имён.
 #   - Проверка знаков денежных значений и неоднозначных резервных итогов.
 #   - Защита резервного результата для неподтверждённых операций.
 #   - Подтверждённые автобусные билеты, терминальные оплаты и переводы СБП.
@@ -65,6 +67,8 @@ import re
 
 PROTECTED_WORDS = {
     "ЧЕБУПИЦЦА", "ПРОВАНСАЛЬ", "ПЕППЕРОНИ", "ЮБИЛЕЙНОЕ", "ХАЙНЦ",
+    # Самостоятельные слова, не являющиеся ошибками близких слов словаря.
+    "ЛИМОН", "ПАСТИЛА", "ПЕЧЕНЬ", "МОЛОЧКО", "САЛЮТ", "ЛЕНТЫ",
 }
 
 OCR_FIXES = {
@@ -251,7 +255,12 @@ def fuzzy_fix_word(word: str) -> str:
     if word in FUZZY_DICT: return word
     cutoff = get_cutoff(len(word))
     if cutoff >= 1.0: return word
-    matches = difflib.get_close_matches(word, FUZZY_DICT, n=1, cutoff=cutoff)
+    matches = difflib.get_close_matches(word, FUZZY_DICT, n=2, cutoff=cutoff)
+    if len(matches) == 2:
+        # При равной близости нет основания выбирать одно из двух слов.
+        scores = [difflib.SequenceMatcher(None, candidate, word).ratio() for candidate in matches]
+        if scores[0] == scores[1]:
+            return word
     return matches[0] if matches else word
 
 
@@ -282,7 +291,7 @@ def fix_name(name: str) -> str:
             fixed.append(w)
         elif w.upper() == "МАКАРОННЫЕ" and index + 1 < len(words) and words[index + 1].upper() == "ИЗДЕЛИЯ":
             fixed.append(w)
-        elif w in PROTECTED_WORDS:
+        elif w.upper() in PROTECTED_WORDS:
             fixed.append(w)
         elif w in OCR_FIXES:
             fixed.append(OCR_FIXES[w])
@@ -311,6 +320,7 @@ def _repair_fiscal_total_blocks(blocks: list) -> list:
     valid = [b for b in blocks if b.get('bbox')]
     def amounts_near(label):
         x, y, h = geometry(label)
+        right = max(pt[0] for pt in label['bbox'])
         result = []
         for b in valid:
             if b['confidence'] < 0.6:
@@ -319,7 +329,7 @@ def _repair_fiscal_total_blocks(blocks: list) -> list:
             if not m:
                 continue
             bx, by, _ = geometry(b)
-            if bx > x + h and abs(by - y) <= 0.55 * h:
+            if bx > max(x + h, right) and abs(by - y) <= 0.55 * h:
                 result.append((Decimal(m.group(1).replace(',', '.')), b))
         return result
     payments = [b for b in valid if b['confidence'] >= 0.6 and re.fullmatch(
@@ -349,6 +359,7 @@ def _repair_fiscal_total_blocks(blocks: list) -> list:
             continue
         sums = amounts_near(b)
         if (len(sums) == 1 and sums[0][0] == pay
+                and sums[0][1] is not pay_block
                 and abs(geometry(sums[0][1])[0] - geometry(pay_block)[0]) <= h):
             candidates.append(b)
     if len(candidates) != 1:
@@ -373,8 +384,9 @@ def _repair_weak_total_blocks(blocks: list) -> list:
         return Decimal(m[1].replace(',', '.')) if m else None
     def near(b):
         x,y,h = geom(b)
+        right = max(pt[0] for pt in b['bbox'])
         return [(money(a), a) for a in strong if money(a) is not None
-                and geom(a)[0] > x + h and abs(geom(a)[1]-y) <= 0.55*h]
+                and geom(a)[0] > max(x + h, right) and abs(geom(a)[1]-y) <= 0.55*h]
     # Фискальный контекст обязателен, включая приход и реквизит ККТ.
     if not (any(label(b) == 'ПРИХОД' for b in strong)
             and any(re.search(r'ККТ\s*:?\s*\d{10,}', label(b)) for b in strong)):
@@ -488,6 +500,7 @@ def _recover_weak_product_names(rows, weak):
     if not pay or Decimal(pay[1]) != Decimal(lines[end].split()[-1]):
         return rows
     result = list(rows)
+    used_names = set()
     for i in range(headers[0]+1, end-1):
         row = rows[i]
         if len(row) != 1 or not re.fullmatch(r'1\s*(?:КГ|KГ|KΓ|KG)', row[0]['text'], re.I):
@@ -510,6 +523,9 @@ def _recover_weak_product_names(rows, weak):
                 candidates.append(b)
         if len(candidates) == 1:
             b = candidates[0]
+            if id(b) in used_names:
+                return rows
+            used_names.add(id(b))
             result[i] = [dict(b, name_recovered=True, x_min=_discount_geometry(b)[0],
                               y_center=_discount_geometry(b)[2])] + row
     # Не принимаем изменение, если изменились финансовые поля или число позиций.
@@ -584,6 +600,7 @@ def _recover_standard_table(rows, weak):
     if expected is None or expected <= 0 or paid != expected or find_total(rows)[0] != float(expected):
         return []
     choices=[]
+    used_names = set()
     for row in rows[start+1:boundary]:
         raw=' '.join(b['text'] for b in row)
         if re.fullmatch(r'\[[A-Za-zА-Яа-я][+tT]\]\s*\d+', raw):
@@ -615,6 +632,9 @@ def _recover_standard_table(rows, weak):
                     candidates.append(b)
             if len(candidates)!=1:
                 return []
+            if id(candidates[0]) in used_names:
+                return []
+            used_names.add(id(candidates[0]))
             prefix=candidates[0]['text']
         # Используем существующую очистку имени, но не её извлечение цен.
         name=clean_edges(VAT_FALLBACK.sub('', VAT_PATTERN.sub('', normalize_ocr(prefix))))
@@ -669,6 +689,9 @@ def _recover_standard_table(rows, weak):
 
 
 def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
+    # Служебные поля создаются только внутри парсера. Не доверяем им
+    # во входном JSON и не дописываем координаты в исходные словари.
+    blocks = [{key: b[key] for key in ('text', 'confidence', 'bbox')} for b in blocks]
     clean = []
     for b in _repair_weak_total_blocks(_repair_fiscal_total_blocks(blocks)):
         if (b['confidence'] < 0.6 and not b.get('marker_recovered')) or not b['text'].strip():
@@ -757,38 +780,48 @@ def _is_product_zone_header(text: str) -> bool:
 
 
 def detect_receipt_type(rows: list) -> str:
-    text = " ".join(" ".join(item['text'] for item in row) for row in rows)
-    upper = normalize_header(text)
+    lines = [normalize_header(line).strip() for line in _payment_rows(rows)]
+    # Заголовок продавца ищем в начале документа, до товарной таблицы.
+    header_end = next((i for i, line in enumerate(lines) if _is_product_zone_header(line)), len(lines))
+    head = lines[:min(header_end, 10)]
+    fiscal = any(re.search(r"КАССОВ(?:ЫЙ|ИЙ|ИI) ЧЕК\b", line) for line in lines)
+    product_header = any(_is_product_zone_header(line) for line in lines)
+    total = any(re.match(r'^(?:ИТОГ(?:О)?|МТОГ|НТОГ|К ОПЛАТЕ)(?=\s|[:.,=\d]|$)', line)
+                and not _is_auxiliary_total(line) for line in lines)
 
-    if "БЛАНК-ЗАКАЗ" in upper or "БЛАНК-3АКАЗ" in upper:
+    # Даже неполный бланк направляем в строгий обработчик, а не fallback.
+    if any(re.match(r'^БЛАНК-[З3]АКАЗ(?:\s|$)', line) for line in head):
         return "form"
-    if ("БИЛЕТ НА КОНЦЕРТ" in upper
-            or "БИЛЕТ НА АВТОБУС" in upper
-            or ("БИЛЕТ" in upper and "АГЕНТ" in upper)):
+    if (any(line == 'БИЛЕТ НА АВТОБУС' for line in head)
+            and (fiscal or any(line.startswith('СТОИМОСТЬ ПО ТАРИФУ') for line in lines))):
         return "tickets"
-    if "АПТЕКА" in upper or "ТАБ." in upper or "ТАБЛЕТ" in upper:
+    if (any(re.match(r'^\d+\.\s*БИЛЕТ НА КОНЦЕРТ\b', line) for line in lines)
+            and fiscal and any(line == 'АГЕНТ' for line in lines)):
+        return "tickets"
+    if any(re.search(r'\bАПТЕЧН[ЫИЙ]+\s+ПУНКТ\b|^АПТЕКА(?:\s|$)|^МЕСТО РАСЧЕТОВ\s+АПТЕКА\b', line)
+           for line in head) and (fiscal or product_header or total):
         return "pharmacy"
-    if any(x in upper for x in ["BURGER", "БУРГЕР", "МАКДОНАЛДС", "KFC"]):
+    if any(re.search(r'\bБУРГЕР\s+(?:РУС|КИНГ)\b|\bBURGERKING\b|\bBURGER\s+KING\b|^МАКДОНАЛДС(?:\s|$)|^KFC(?:\s|$)', line)
+           for line in head) and (total or fiscal or product_header):
         return "fastfood"
-    if "ПЕРЕВОД" in upper or "СБП" in upper or "НОМЕР ОПЕРАЦИИ" in upper:
-        # Не принимаем посторонний текст интерфейса за банковский перевод,
-        # если есть фискальный заголовок, товарная шапка и явный ИТОГ.
-        if (re.search(r"КАССОВ(?:ЫЙ|ИЙ|ИI) ЧЕК\b", upper) and any(
-                _is_product_zone_header(line) for line in _payment_rows(rows))
-                and any(re.fullmatch(r'ИТОГ(?:О)?[\s:.,]*', normalize_header(b['text']).strip())
-                        for row in rows for b in row)):
-            return "products"
-        return "transfer"
-    if any(h in upper for h in PRODUCT_ZONE_HEADERS) or any(
-            _is_product_zone_header(" ".join(item['text'] for item in row))
-            for row in rows):
+    if product_header or (fiscal and total):
+        # Многострочные билеты без товарной шапки имеют собственный формат.
+        if not product_header and parse_multiline_tickets(rows):
+            return "tickets"
         return "products"
+    # Явная метка суммы перевода сохраняет прежнюю поддержку краткого чека.
+    # Номер операции и СБП без контекста не являются признаком перевода.
+    if any(_TRANSFER_LABEL.fullmatch(line) for line in lines) or (
+            'ЧЕК ПО ОПЕРАЦИИ' in lines and 'ПЕРЕВОД ПО СБП' in lines):
+        return "transfer"
     if parse_multiline_tickets(rows):
         return "tickets"
-    if any(m in upper for m in TOTAL_MARKERS):
-        return "products"
-    if _is_terminal_receipt(rows):
+    if (_is_terminal_receipt(rows) or (
+            any(re.match(r'^ТЕРМИНАЛ\s*[:№]', line) for line in lines)
+            and any(re.fullmatch(r'ОПЛАТА\s*[:.]?', line) for line in lines))):
         return "terminal"
+    if total:
+        return "products"
     return "unknown"
 
 
@@ -2258,7 +2291,7 @@ def _recover_discount_total(blocks: list) -> dict | None:
     def compatible(value):
         a,b=f'{value:.2f}',f'{total:.2f}'
         return len(a)==len(b) and sum(x!=y for x,y in zip(a,b))<=1
-    if not compatible(n) or not compatible(p):
+    if not compatible(n) or not compatible(p) or (n == p and n != total):
         return None
     if any(re.match(r'^(?:НАЛИЧН|СДАЧА|БЕ[З3]НАЛИЧ)',text(b)) and b is not payment for b in candidates):
         return None
@@ -2291,6 +2324,7 @@ def _recover_fastfood_names(rows, blocks):
     if len(starts) != 1 or not any('ККТ' in t for t in lines[end+1:]) or not any('ПРИХОД' in t for t in lines[end+1:]):
         return rows
     result = list(rows)
+    used_names = set()
     for i in range(starts[0]+1, end):
         row = rows[i]
         text = lines[i]
@@ -2309,9 +2343,13 @@ def _recover_fastfood_names(rows, blocks):
             x1,x2,y,h = _discount_geometry(b)
             if any(abs(y-by) <= .55*max(h,bh) and min(abs(x1-bx2),abs(x2-bx1)) <= .55*max(h,bh)
                    for bx1,bx2,by,bh in (_discount_geometry(a) for a in row)):
-                matches.append(dict(b, y_center=y, x_min=x1))
+                matches.append((b, dict(b, y_center=y, x_min=x1)))
         if len(matches)==1:
-            result[i] = sorted(row+matches,key=lambda b:b['x_min'])
+            original, recovered = matches[0]
+            if id(original) in used_names:
+                return rows
+            used_names.add(id(original))
+            result[i] = sorted(row+[recovered],key=lambda b:b['x_min'])
     return result
 
 
@@ -2528,6 +2566,9 @@ def _recover_order_form(blocks):
     status = next(b for b in exact('ОПЛАЧЕН|ОПЛАЧН') if b['y'] < g)
     if any(b['norm']=='НЕ' and b['c']>=.3 and abs(b['y']-status['y'])<=status['h'] and b['x']<status['x'] for b in data):
         return []
+    if any(b['c'] >= .3 and b['y'] < g and abs(b['y']-status['y']) <= status['h']
+           and re.fullmatch(r'НЕ\s*ОПЛАЧ(?:Е)?Н[.:]?', b['norm']) for b in data):
+        return []
     # Заголовки должны быть отдельными блоками, в правильном порядке.
     aliases = [r'КОЛ-ВО|ВОN 00|КАН 00', r'БАЛЛЫ', r'ЦЕНА|L2ЕN8|LЕNА', r'ЦЕНАСО|ЦЕНА СО',
                r'СУММА|СУUМА|СУUUА', r'СКИДКА|СКИДА', r'СУММАСО|СУММА СО']
@@ -2648,10 +2689,13 @@ def _recover_order_form(blocks):
     if sum(Decimal(str(i['total'])) for i in items)!=expected:
         return []
     # Единственная оплата и её итог, в одном денежном столбце.
-    if not any(p<b['y']<t2['y'] for b in exact('СУММА')):
+    payment_headers = [b for b in exact('СУММА') if p < b['y'] < t2['y']]
+    if len(payment_headers) != 1:
         return []
     paid=[b for b in data if p<b['y'] and b['c']>=.6 and re.fullmatch(r'\d+(?:[.,]\d{1,2})?',b['text'])]
-    if len(paid)!=2 or any(money(b)!=expected for b in paid) or abs(paid[0]['x']-paid[1]['x'])>height:
+    if (len(paid)!=2 or any(money(b)!=expected for b in paid)
+            or abs(paid[0]['x']-paid[1]['x'])>height
+            or any(abs(b['x']-payment_headers[0]['x']) > height for b in paid)):
         return []
     paid.sort(key=lambda b:b['y'])
     if not paid[0]['y'] < t2['y'] or abs(paid[1]['y']-t2['y']) > height:
