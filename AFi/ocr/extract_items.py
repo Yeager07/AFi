@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.7.4 (декабрь 2026).
+# Версия 3.12.7.5 (декабрь 2026).
+#   - Валидация исходных OCR-блоков перед группировкой.
 #   - Контекстная классификация документов.
 #   - Защита восстановления OCR: исходные блоки, независимость подтверждений, неоднозначность имён.
 #   - Проверка знаков денежных значений и неоднозначных резервных итогов.
@@ -688,10 +689,49 @@ def _recover_standard_table(rows, weak):
     return valid[0] if len(valid)==1 else []
 
 
+def _validate_ocr_block(block) -> bool:
+    """Проверяем исходный JSON без исправления или подстановки полей."""
+    if not isinstance(block, dict):
+        return False
+    text = block.get('text')
+    confidence = block.get('confidence')
+    bbox = block.get('bbox')
+    if not isinstance(text, str) or not text.strip():
+        return False
+    if type(confidence) not in (int, float) or not 0 <= confidence <= 1:
+        return False
+    if not isinstance(bbox, (list, tuple)) or len(bbox) != 4:
+        return False
+    for point in bbox:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            return False
+        # Допустимый технический предел, а не размер конкретного изображения.
+        # Ограничение также исключает NaN, бесконечность и огромные целые.
+        if any(type(value) not in (int, float) or not 0 <= value <= 1_000_000_000
+               for value in point):
+            return False
+    # PaddleOCR возвращает четыре последовательно расположенные вершины.
+    # Проверяем выпуклость и ненулевую площадь в обоих направлениях обхода.
+    turns = []
+    for i in range(4):
+        a, b, c = bbox[i], bbox[(i + 1) % 4], bbox[(i + 2) % 4]
+        turns.append((b[0] - a[0]) * (c[1] - b[1]) -
+                     (b[1] - a[1]) * (c[0] - b[0]))
+    return all(t > 0 for t in turns) or all(t < 0 for t in turns)
+
+
 def group_into_rows(blocks: list, y_threshold: int = 15) -> list:
     # Служебные поля создаются только внутри парсера. Не доверяем им
     # во входном JSON и не дописываем координаты в исходные словари.
-    blocks = [{key: b[key] for key in ('text', 'confidence', 'bbox')} for b in blocks]
+    if not isinstance(blocks, (list, tuple)):
+        return []
+    if type(y_threshold) not in (int, float) or not 0 <= y_threshold <= 1_000_000_000:
+        return []
+    blocks = [dict(text=b['text'], confidence=b['confidence'],
+                   bbox=[list(point) for point in b['bbox']])
+              for b in blocks if _validate_ocr_block(b)]
+    if not blocks:
+        return []
     clean = []
     for b in _repair_weak_total_blocks(_repair_fiscal_total_blocks(blocks)):
         if (b['confidence'] < 0.6 and not b.get('marker_recovered')) or not b['text'].strip():
