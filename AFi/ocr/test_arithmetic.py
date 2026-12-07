@@ -158,7 +158,9 @@ class ArithmeticTests(unittest.TestCase):
                      ['ИТОГ 90.00'], ['100.00'], ['ВКЛЮЧАЯ НАЛОГИ'],
                      ['ОПЛАТА: БЕЗНАЛИЧНЫМИ 100.00']])
         self.assertEqual(find_total(data)[0],90)
-        self.assertEqual(parse_structured_items(data)[0]['total'],90)
+        # Явный итог сохраняется для диагностики, но противоречивая оплата
+        # не должна превращаться в расход.
+        self.assertEqual(parse_structured_items(data), [])
 
     def test_internal_warning_without_total(self):
         item = dict(quantity=1,price=100,total=90)

@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.7.1 (декабрь 2026).
+# Версия 3.12.7.2 (декабрь 2026).
+#   - Проверка знаков денежных значений и неоднозначных резервных итогов.
 #   - Защита резервного результата для неподтверждённых операций.
 #   - Подтверждённые автобусные билеты, терминальные оплаты и переводы СБП.
 #   - Оплаченные многоколоночные бланки заказа.
@@ -54,6 +55,7 @@
 from decimal import Decimal, ROUND_HALF_EVEN
 import difflib
 import json
+import math
 import re
 
 
@@ -934,7 +936,141 @@ def _confirmed_product_payment(rows: list) -> tuple:
     return None, None, None
 
 
+# Только явные денежные строки: не номер документа, не скидка и не НДС.
+_TOTAL_LABEL = r'(?:ИТОГО?\s+(?:К\s+)?ОПЛАТЕ|ИТОГ(?:О)?|МТОГ|НТОГ|К ОПЛАТЕ)'
+_EXACT_TOTAL = re.compile(r'^' + _TOTAL_LABEL + r'\s*[:=.]?\s*([−–-]?\s*\d+(?:[.,]\d{1,2})?)\s*(?:₽|РУБ\.?|Р\.?)?$', re.I)
+_SIGNED_AMOUNT = re.compile(r'(?<![\w.,])[−–-]\s*\d+[.,]\d{1,2}(?![\d.,])')
+
+
+def _explicit_totals(rows: list) -> list:
+    values = []
+    lines = _payment_rows(rows)
+    for i, line in enumerate(lines):
+        match = _EXACT_TOTAL.fullmatch(normalize_header(line))
+        if not match and i + 1 < len(lines) and re.fullmatch(_TOTAL_LABEL + r'[:. ]*', normalize_header(line)):
+            neighbor = lines[i+1].strip()
+            if re.fullmatch(r'[−–-]?\s*\d+(?:[.,]\d{1,2})?', neighbor):
+                match = _EXACT_TOTAL.fullmatch(normalize_header(line) + ' ' + neighbor)
+        if match:
+            raw = re.sub(r'\s+', '', match[1]).replace('−', '-').replace('–', '-').replace(',', '.')
+            amount = Decimal(raw)
+            # В известном формате цена * количество дефис перед ИТОГ
+            # может быть разделителем. Принимаем его только после полной
+            # независимой проверки этого формата, не через fallback.
+            if amount < 0 and '-' in match[1]:
+                if (parse_price_first_products(rows, _expected=-amount)
+                        or (re.match(r'^ИТОГО?\s+(?:К\s+)?ОПЛАТЕ', normalize_header(line))
+                            and parse_inline_tax_products(rows))):
+                    amount = -amount
+            values.append(amount)
+    return values
+
+
+def _has_ambiguous_total_row(rows: list) -> bool:
+    # Две разные суммы непосредственно после метки ИТОГ без других
+    # пояснений. Не выбираем максимальную из них.
+    for line in _payment_rows(rows):
+        match = re.fullmatch(_TOTAL_LABEL + r'[:.= ]+((?:\d+[.,]\d{1,2}\s+)+\d+[.,]\d{1,2})', normalize_header(line))
+        if match and len({Decimal(x.replace(',', '.')) for x in match[1].split()}) > 1:
+            return True
+    return False
+
+
+def _is_auxiliary_total(text: str) -> bool:
+    return bool(re.match(_TOTAL_LABEL + r'[ :.=]+(?:КОМИССИ|БОНУС|БАЛЛ|СКИД)', normalize_header(text)))
+
+
+def _has_invalid_purchase_values(rows: list, receipt_type: str) -> bool:
+    # Проверяем только явно записанное количество покупки и числа ПОСЛЕ него.
+    # Минусы в названии, артикуле и в отдельной строке скидки не считаем ценой.
+    in_zone = False
+    for line in _payment_rows(rows):
+        text = normalize_ocr(line)
+        upper = normalize_header(text)
+        if _is_product_zone_header(text):
+            in_zone = True
+        elif any(marker in upper for marker in ZONE_END_MARKERS):
+            in_zone = False
+        elif in_zone and not _should_skip_row(upper):
+            # Отдельная отрицательная денежная колонка даже без количества.
+            if any(re.search(r'[−–-]\s*$', text[:m.start()]) for m in _PRODUCT_PRICE_PATTERN.finditer(text)):
+                return True
+        if receipt_type in ('pharmacy', 'tickets'):
+            calc = re.search(r'(?<![\w.,])([−–-]?\d+(?:[.,]\d{1,3})?)\s*[*XХ×]\s*([−–-]?\d+[.,]\d{1,2})(?![\d.,])', text, re.I)
+            if calc and (Decimal(calc[1].replace('−', '-').replace('–', '-').replace(',', '.')) <= 0
+                         or Decimal(calc[2].replace('−', '-').replace('–', '-').replace(',', '.')) < 0
+                         or _SIGNED_AMOUNT.search(text[calc.end():])):
+                return True
+            if receipt_type == 'tickets' and TICKET_LINE.match(text) and _SIGNED_AMOUNT.search(text):
+                return True
+        # Формат цена * количество: проверяем знак цены и количество,
+        # не принимая за минус допустимый разделитель перед стоимостью.
+        price_first = re.search(r'(?<![\w.,])([−–-]?\s*\d+[.,]\d{2})\s*\*\s*([−–-]?\s*\d+)\s*(?:Ш[ТT]|[WM][ТTR])\.?\s*[=-]', text, re.I)
+        if price_first:
+            price, qty = (Decimal(re.sub(r'\s+', '', x).replace('−', '-').replace('–', '-').replace(',', '.')) for x in price_first.groups())
+            if price < 0 or qty <= 0:
+                return True
+        for match in _PURCHASE_QTY.finditer(text):
+            if not match.group('mult'):
+                continue
+            prefix = text[:match.start()]
+            if re.search(r'[−–-]\s*$', prefix):
+                return True
+            quantity = Decimal(match.group('num').translate(_QTY_DIGITS).replace(',', '.'))
+            if quantity <= 0 or _SIGNED_AMOUNT.search(text[match.end():]):
+                return True
+    return False
+
+
+def _financial_items_valid(items: list) -> bool:
+    # Не исправляем цены и не подгоняем итог. Нулевая цена допустима только
+    # при нулевой стоимости; контекст подарка требует отдельной проверки.
+    for item in items:
+        q, price, total = (item[key] for key in ('quantity', 'price', 'total'))
+        if not all(math.isfinite(x) for x in (q, price, total)):
+            return False
+        if q <= 0 or price < 0 or total < 0 or (price == 0 and total != 0):
+            return False
+    return True
+
+
+def _retail_payment_conflict(rows: list, total: float) -> bool:
+    # Явные суммы расчёта, а не полученные деньги или сдача. При смешанной
+    # оплате учитываем наличные и безналичные отдельно, не суммируем дубли.
+    payments = {'НАЛИЧНЫМИ': [], 'БЕЗНАЛИЧНЫМИ': []}
+    lines = _payment_rows(rows)
+    label = r'(?:ОПЛАТА\s*:\s*)?(БЕЗНАЛИЧН[ЫИ]МИ|НАЛИЧН[ЫИ]МИ)\s*[:=.* ]*'
+    for i, line in enumerate(lines):
+        match = re.fullmatch(label + r'([−–-]?\s*\d+[.,]\d{2})', normalize_header(line))
+        if not match and re.fullmatch(label, normalize_header(line)) and i + 1 < len(lines):
+            match = re.fullmatch(label + r'([−–-]?\s*\d+[.,]\d{2})', normalize_header(line) + ' ' + lines[i+1])
+        if not match:
+            continue
+        key = 'БЕЗНАЛИЧНЫМИ' if match[1].startswith('БЕЗ') else 'НАЛИЧНЫМИ'
+        raw = re.sub(r'\s+', '', match[2]).replace('−', '-').replace('–', '-').replace(',', '.')
+        amount = Decimal(raw)
+        # ASCII-дефис в проверенном формате цена * количество —
+        # разделитель. Не разрешаем его в произвольной резервной записи.
+        if amount < 0 and '-' in match[2] and parse_price_first_products(rows):
+            amount = -amount
+        payments[key].append(amount)
+    amounts = payments['НАЛИЧНЫМИ'] + payments['БЕЗНАЛИЧНЫМИ']
+    if not amounts:
+        return False
+    return (any(len(v) > 1 for v in payments.values()) or min(amounts) < 0
+            or sum(amounts) != Decimal(str(total)))
+
+
+def _fallback_financially_confirmed(rows: list, total: float) -> bool:
+    return math.isfinite(total) and total > 0 and not _retail_payment_conflict(rows, total)
+
+
 def find_total(rows: list) -> tuple:
+    explicit = _explicit_totals(rows)
+    if (explicit and (min(explicit) < 0 or len(set(explicit)) > 1)) or _has_ambiguous_total_row(rows):
+        return None, None
+    if explicit and explicit[0] == 0:
+        return 0.0, "ИТОГ 0"
     discounted = parse_discount_products(rows)
     if discounted:
         return discounted[0]["total"], "ИТОГ (подтверждён скидкой)"
@@ -947,7 +1083,7 @@ def find_total(rows: list) -> tuple:
         # ИТОГ в шапке столбцов не является итогом покупки.
         if "ЦЕНА СО СКИДКОЙ" in normalize_header(row_str) and not re.search(r"\d+[.,]\d{2}", row_str):
             continue
-        if not _row_has_marker(row_str, TOTAL_MARKERS, exclude=TOTAL_EXCLUDE):
+        if _is_auxiliary_total(row_str) or not _row_has_marker(row_str, TOTAL_MARKERS, exclude=TOTAL_EXCLUDE):
             continue
 
         confirmed = [b['confirmed_total'] for b in row
@@ -956,7 +1092,13 @@ def find_total(rows: list) -> tuple:
             best_total, best_row = confirmed[0], row_str
             continue
 
-        prices = _extract_prices_from_row(row_str, allow_integer=True)
+        exact = _EXACT_TOTAL.fullmatch(normalize_header(row_str).strip())
+        if exact:
+            raw = re.sub(r'\s+', '', exact[1]).replace('−', '-').replace('–', '-').replace(',', '.')
+            # Отрицательный знак уже проверен вместе со всеми явными итогами.
+            prices = [float(abs(Decimal(raw)))]
+        else:
+            prices = _extract_prices_from_row(row_str, allow_integer=True)
 
         if not prices:
             for offset in (-1, 1, -2, 2):
@@ -1500,7 +1642,7 @@ def _fix_price_first_name(name: str) -> str:
     return fix_name(name)
 
 
-def parse_price_first_products(rows: list) -> list:
+def parse_price_first_products(rows: list, *, _expected=None) -> list:
     # Только кассовый документ с явным итогом и налоговыми строками.
     lines = [' '.join(b['text'] for b in row).strip() for row in rows]
     upper = [normalize_header(line) for line in lines]
@@ -1515,11 +1657,20 @@ def parse_price_first_products(rows: list) -> list:
     end = next((i for i, line in enumerate(upper) if re.match(r'^ИТОГ\s*[:.]?\s*[-=]?\s*\d+[.,]\d{2}$', line)), None)
     if end is None:
         return []
-    total, _ = find_total(rows)
-    if total is None:
-        return []
-    expected = Decimal(str(total))
+    if _expected is None:
+        total, _ = find_total(rows)
+        if total is None:
+            return []
+        expected = Decimal(str(total))
+    else:
+        # Внутренняя проверка разделителя в ИТОГ без рекурсии find_total.
+        markers = [m for line in upper if (m := re.fullmatch(r'ИТОГ\s*[:.]?\s*-\s*(\d+[.,]\d{2})', line))]
+        if len(markers) != 1 or Decimal(markers[0][1].replace(',', '.')) != _expected:
+            return []
+        expected = _expected
     tail = upper[end+1:]
+    if any(re.match(r'^(?:ОПЛАТА\s*:\s*)?НАЛИЧН', line) or re.search(r'ВОЗВРАТ|ОТКАЗ|ОТМЕНА|НЕ ОДОБРЕНО', line) for line in tail):
+        return []
     payments = [Decimal(m.group(1).replace(',', '.')) for line in tail
                 if (m := re.fullmatch(r'БЕЗНАЛИЧНЫМИ\s*[:=\-]?\s*(\d+[.,]\d{2})', line))]
     if payments != [expected]:
@@ -1899,7 +2050,7 @@ def aggregate_duplicates(items: list) -> list:
 
 
 def make_fallback_item(total: float) -> list:
-    if not total or total <= 0:
+    if not total or not math.isfinite(total) or total <= 0:
         return []
     return [{
         "name": "Чек",
@@ -2636,6 +2787,10 @@ def parse_structured_items(rows: list) -> list:
     receipt_type = detect_receipt_type(rows)
     if _has_rejected_operation(rows, receipt_type):
         return []
+    if receipt_type in ("products", "pharmacy", "fastfood", "tickets", "unknown"):
+        explicit = _explicit_totals(rows)
+        if (explicit and (min(explicit) < 0 or len(set(explicit)) > 1)) or _has_ambiguous_total_row(rows) or _has_invalid_purchase_values(rows, receipt_type):
+            return []
 
     if receipt_type == "products":
         items = parse_discount_products(rows) or parse_products(rows)
@@ -2689,11 +2844,28 @@ def parse_structured_items(rows: list) -> list:
     if not items and receipt_type == "fastfood":
         items = parse_fastfood_order(rows) or parse_fastfood_fiscal(rows)
 
+    if not _financial_items_valid(items):
+        return []
+    if items:
+        explicit = _explicit_totals(rows)
+        if explicit and all(x == 0 for x in explicit) and any(item['total'] > 0 for item in items):
+            return []
+        if receipt_type in ('products', 'pharmacy', 'fastfood', 'tickets'):
+            total, _ = find_total(rows)
+            if total is not None and _retail_payment_conflict(rows, total):
+                # Прежние подтверждённые исключения: банковский слип и
+                # восстановление итога по таблице скидки. Сохраняем payment_raw.
+                if not (receipt_type == 'products' and any('payment_raw' in item for item in items)
+                        and (items == parse_inline_tax_products(rows)
+                             or items == parse_discount_products(rows))):
+                    return []
     items = aggregate_duplicates(items)
+    if not _financial_items_valid(items):
+        return []
 
     if not items and _can_use_fallback(rows, receipt_type):
         total, _ = find_total(rows)
-        if total:
+        if total and _fallback_financially_confirmed(rows, total):
             items = make_fallback_item(total)
 
     return items

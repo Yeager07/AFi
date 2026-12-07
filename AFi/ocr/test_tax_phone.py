@@ -31,7 +31,7 @@ class TaxPhoneTests(unittest.TestCase):
         self.assertEqual(self.parse(0,{'ОДОБРЕНО':'НЕ ОДОБРЕНО'}), [])
 
     def test_conflicting_bank_amount(self):
-        self.assertEqual(self.parse(0,{'539.96':'537.96'})[0]['name'],'Чек')
+        self.assertEqual(self.parse(0,{'539.96':'537.96'}), [])
 
     def test_conflicting_fused_amount(self):
         self.assertEqual(self.parse(2,{'103.8207.-207.78':'103.8208.-207.78'})[0]['name'],'Чек')
