@@ -3007,6 +3007,8 @@ def extract_receipt_datetime(rows: list, *, today=None) -> str | None:
     today = today if today is not None else date.today()
     texts = [' '.join(b['text'] for b in row).strip() for row in rows]
     kind = detect_receipt_type(rows)
+    if kind == 'form' and _has_rejected_operation(rows, kind):
+        return None
     candidates = []
     for i, text in enumerate(texts):
         previous = texts[i-1] if i else ''
@@ -3059,6 +3061,34 @@ def extract_receipt_datetime(rows: list, *, today=None) -> str | None:
                 # A bare date near fiscal metadata could be a product date.
                 continue
             candidates.append((value.isoformat(), clock))
+    if not candidates and kind == 'form':
+        # Оплаченный бланк Faberlic: подтверждённая структура заказа
+        # служит признаком формата даже при отсутствии названия бренда в OCR.
+        # Явная дата оплаты имеет приоритет; повреждённая дата оплаты
+        # не заменяется датой заказа.
+        if any(re.search(r'ДАТА\s+ОПЛАТЫ', t, re.I) for t in texts):
+            return None
+        if not parse_order_form(rows) or not parse_structured_items(rows):
+            return None
+        headers = [t for t in texts[:10] if re.match(r'^БЛАНК-[З3]АКАЗ\s', t, re.I)]
+        if len(headers) != 1:
+            return None
+        order = re.fullmatch(r'БЛАНК-[З3]АКАЗ\s+\d+-\d+-\d+\s+[ОO][ТT]\s*(.+)', headers[0], re.I)
+        if not order:
+            return None
+        match = _RECEIPT_DATE.fullmatch(order[1])
+        if not match:
+            return None
+        try:
+            year = int(match['iso_year'] or match['year'] or match['word_year'])
+            if year < 100:
+                year += 2000
+            month = int(match['iso_month'] or match['month'] or _RECEIPT_MONTHS[match['word_month'].lower()])
+            day = int(match['iso_day'] or match['day'] or match['word_day'])
+            value = date(year, month, day)
+        except (ValueError, KeyError):
+            return None
+        return value.isoformat() if value <= today else None
     if not candidates:
         return None
     # Conflicting accepted calendar dates are never resolved by guesswork.
