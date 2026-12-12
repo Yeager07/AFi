@@ -4,18 +4,13 @@ public class DialogService : IDialogService
 {
     private readonly DatabaseService _db;
     private readonly IReceiptService _receipts;
-    private readonly IQRCodeService _qrCodeService;
-    private readonly IReceiptApiService _receiptApiService;
     private readonly IOcrService _ocrService; // ← Добавлено
 
     public DialogService(DatabaseService db, IReceiptService receipts,
-                         IQRCodeService qrCodeService, IReceiptApiService receiptApiService,
-                         IOcrService ocrService) // ← Добавлено
+                     IOcrService ocrService)
     {
         _db = db;
         _receipts = receipts;
-        _qrCodeService = qrCodeService;
-        _receiptApiService = receiptApiService;
         _ocrService = ocrService;
     }
 
@@ -96,7 +91,7 @@ public class DialogService : IDialogService
 
         // Передаём _ocrService в конструктор ViewModel
         var vm = new ViewModels.TransactionEditViewModel(
-            _db, _receipts, _qrCodeService, _receiptApiService, _ocrService);
+            _db, _receipts, _ocrService);
         
         vm.InitializeForEdit(transactionId);
 

@@ -40,9 +40,7 @@ public interface ITransactionFormViewModel : System.ComponentModel.INotifyProper
     IAsyncRelayCommand PickReceiptFromGalleryCommand { get; }
     IAsyncRelayCommand CaptureReceiptFromCameraCommand { get; }
     IAsyncRelayCommand RemoveReceiptCommand { get; }
-    IAsyncRelayCommand ScanQRCodeCommand { get; }
-    IAsyncRelayCommand ScanQRCodeManualCommand { get; }
-    IAsyncRelayCommand EnterReceiptDataManualCommand { get; }
+    IAsyncRelayCommand RecognizeReceiptWithOcrCommand { get; }
 
     // ==================== Методы ====================
     void RefreshItemsTotal();

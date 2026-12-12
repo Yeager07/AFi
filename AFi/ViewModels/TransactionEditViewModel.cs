@@ -18,8 +18,6 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
 {
     private readonly DatabaseService _db;
     private readonly IReceiptService _receipts;
-    private readonly IQRCodeService _qrCodeService;
-    private readonly IReceiptApiService _receiptApiService;
     private readonly IOcrService _ocrService; // ← Новый сервис
 
     private int? _transactionId;
@@ -72,13 +70,10 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
     // ==================== Конструктор ====================
 
     public TransactionEditViewModel(DatabaseService db, IReceiptService receipts,
-                                    IQRCodeService qrCodeService, IReceiptApiService receiptApiService,
                                     IOcrService ocrService)
     {
         _db = db;
         _receipts = receipts;
-        _qrCodeService = qrCodeService;
-        _receiptApiService = receiptApiService;
         _ocrService = ocrService;
         CurrentItems.CollectionChanged += (_, _) => RefreshItemsTotal();
     }
@@ -201,7 +196,7 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
         _currentReceiptFileName = null; HasReceipt = false; CurrentReceiptImageSource = null;
     }
 
-    // ==================== Сканирование QR и загрузка позиций ====================
+    // ==================== Загрузка позиций чека ====================
 
     /// <summary>
     /// Спрашивает подтверждение, если в форме уже есть позиции (они будут заменены).
@@ -213,127 +208,6 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
             "Внимание",
             "Текущие позиции будут заменены данными из нового чека. Продолжить?",
             "Да", "Отмена");
-    }
-
-    /// <summary>
-    /// Загружает чек по qrraw-строке (полученной из QR-кода или собранной
-    /// вручную из реквизитов) и заполняет список позиций.
-    /// </summary>
-    private async Task ApplyReceiptFromQrRawAsync(string qrRaw)
-    {
-        IsBusy = true;
-        StatusMessage = "Загрузка данных из ФНС...";
-        try
-        {
-            var receiptData = await _receiptApiService.GetReceiptDataAsync(qrRaw);
-
-            // Pattern matching: проверяем, что Items не null и не пуст
-            if (receiptData?.Items is { Count: > 0 } items)
-            {
-                CurrentItems.Clear();
-                foreach (var item in items)
-                {
-                    var newItem = new TransactionItem
-                    {
-                        Name = item.Name,
-                        Quantity = item.Quantity,
-                        UnitPrice = item.Price / 100m,
-                    };
-                    newItem.InitializeTexts();
-                    CurrentItems.Add(newItem);
-                }
-                RefreshItemsTotal();
-                StatusMessage = $"Загружено {items.Count} позиций из чека";
-            }
-            else
-            {
-                await Shell.Current.DisplayAlertAsync("Ошибка", "Сервер вернул пустой список позиций", "OK");
-                StatusMessage = "Список позиций пуст";
-            }
-        }
-        catch (Exception ex)
-        {
-            await Shell.Current.DisplayAlertAsync("Ошибка API", ex.Message, "OK");
-            StatusMessage = "Ошибка получения данных";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-    }
-
-    [RelayCommand]
-    private async Task ScanQRCodeAsync()
-    {
-        if (string.IsNullOrEmpty(_currentReceiptFileName)) { StatusMessage = "Сначала добавьте фото"; return; }
-
-        if (!await ConfirmReplaceIfHasItemsAsync()) return;
-
-        var fullPath = _receipts.GetFullPath(_currentReceiptFileName);
-        if (fullPath is null) return;
-
-        StatusMessage = "Сканирование QR-кода...";
-        string? qrRaw = null;
-        try
-        {
-            qrRaw = await _qrCodeService.DecodeFiscalQRCodeAsync(fullPath);
-        }
-        catch (Exception ex)
-        {
-            StatusMessage = $"Ошибка QR: {ex.Message}";
-            return;
-        }
-
-        if (string.IsNullOrEmpty(qrRaw))
-        {
-            StatusMessage = "QR-код не найден. Попробуйте «Выделить QR» или «Ввести реквизиты»";
-            return;
-        }
-
-        await ApplyReceiptFromQrRawAsync(qrRaw);
-    }
-
-    [RelayCommand]
-    private async Task ScanQRCodeManualAsync()
-    {
-        if (string.IsNullOrEmpty(_currentReceiptFileName)) { StatusMessage = "Сначала добавьте фото"; return; }
-
-        var fullPath = _receipts.GetFullPath(_currentReceiptFileName);
-        if (fullPath is null) return;
-
-        var page = Shell.Current?.CurrentPage ?? Application.Current?.Windows.FirstOrDefault()?.Page;
-        if (page is null) return;
-
-        var cropPage = new Controls.QrCropPage(fullPath);
-        await page.Navigation.PushModalAsync(cropPage, animated: false);
-        var qrRaw = await cropPage.WaitForResultAsync();
-
-        if (string.IsNullOrEmpty(qrRaw))
-        {
-            StatusMessage = "QR-код не распознан в выделенной области";
-            return;
-        }
-
-        if (!await ConfirmReplaceIfHasItemsAsync()) return;
-
-        await ApplyReceiptFromQrRawAsync(qrRaw);
-    }
-
-    [RelayCommand]
-    private async Task EnterReceiptDataManualAsync()
-    {
-        var page = Shell.Current?.CurrentPage ?? Application.Current?.Windows.FirstOrDefault()?.Page;
-        if (page is null) return;
-
-        var manualPage = new Controls.ManualReceiptPage();
-        await page.Navigation.PushModalAsync(manualPage, animated: false);
-        var input = await manualPage.WaitForResultAsync();
-
-        if (input is null) return;
-
-        if (!await ConfirmReplaceIfHasItemsAsync()) return;
-
-        await ApplyReceiptFromQrRawAsync(input.ToQrRaw());
     }
 
     // ==================== OCR ====================
@@ -374,6 +248,11 @@ public partial class TransactionEditViewModel : ObservableObject, ITransactionFo
                     CurrentItems.Add(newItem);
                 }
                 RefreshItemsTotal();
+                if (result.TryGetPurchaseDate(out var purchaseDate))
+                {
+                    MaxDate = DateTime.Today;
+                    Date = purchaseDate;
+                }
                 StatusMessage = $"Распознано {items.Count} позиций (OCR)";
             }
             else

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -61,6 +62,22 @@ public class OcrService : IOcrService
 
 public class OcrResult
 {
+    [JsonPropertyName("receipt_datetime")]
+    public string? ReceiptDateTime { get; set; }
+
+    public bool TryGetPurchaseDate(out DateTime date)
+    {
+        date = default;
+        if (!DateTime.TryParseExact(ReceiptDateTime,
+                new[] { "yyyy-MM-dd", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss" },
+                CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
+            || parsed.Date > DateTime.Today)
+            return false;
+
+        date = parsed.Date;
+        return true;
+    }
+
     [JsonPropertyName("items")]
     public List<OcrItem> Items { get; set; } = new();
 

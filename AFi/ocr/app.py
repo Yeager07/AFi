@@ -1,7 +1,9 @@
 # ============================================================
 # app.py — FastAPI-микросервис для OCR чеков AFi
 # ============================================================
-# Версия 2.2 (декабрь 2026).
+# Версия 2.4 (декабрь 2026).
+# Изменение: локальное повторное OCR повреждённой даты.
+# Изменение: дата и время покупки в ответе OCR.
 # Изменение: локальная диагностика OCR через AFi_OCR_DUMP=1.
 # Параметр ?debug=1 по-прежнему возвращает строки (rows) в JSON.
 # ============================================================
@@ -28,13 +30,33 @@ from extract_items import (
     parse_structured_items,
     find_total,
     detect_receipt_type,
+    extract_receipt_datetime,
 )
+
+from receipt_date_retry import retry_receipt_datetime
 
 app = FastAPI(title="AFi OCR Service")
 
 MAX_SIDE = 2500
 DUMP_ENABLED = os.environ.get("AFi_OCR_DUMP", "0") == "1"
 DUMP_DIR = Path(__file__).resolve().parent / "debug_ocr"
+
+
+def recognize_date_crop(image):
+    """Повторное OCR локального фрагмента, временный файл удаляется всегда."""
+    path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".png") as tmp:
+            path = tmp.name
+            image.save(tmp, format="PNG")
+        blocks = []
+        for res in ocr.predict(path):
+            for text, score in zip(res['rec_texts'], res['rec_scores']):
+                blocks.append({"text": text, "confidence": float(score)})
+        return blocks
+    finally:
+        if path is not None:
+            Path(path).unlink(missing_ok=True)
 
 
 def save_ocr_dump(data):
@@ -90,7 +112,7 @@ async def recognize_receipt(
         if DUMP_ENABLED:
             dump = {
                 "schema_version": 1,
-                "service_version": "2.2",
+                "service_version": "2.4",
                 "filename": file.filename,
                 "image_size_original": list(image.size),
                 "exif_orientation": exif_orientation,
@@ -101,6 +123,7 @@ async def recognize_receipt(
             image = image.convert("RGB")
         print(f"[OCR] После exif_transpose: {image.size[0]}x{image.size[1]}")
 
+        original_image = image
         max_dim = max(image.size)
         if max_dim > MAX_SIDE:
             ratio = MAX_SIDE / max_dim
@@ -144,6 +167,19 @@ async def recognize_receipt(
 
         receipt_type = detect_receipt_type(rows)
         items = parse_structured_items(rows)
+        receipt_datetime = None
+        if items:
+            try:
+                receipt_datetime = extract_receipt_datetime(rows)
+                if receipt_datetime is None:
+                    receipt_datetime, retry_info = retry_receipt_datetime(
+                        rows, original_image, image.size, recognize_date_crop)
+                    if dump is not None:
+                        dump["date_retry"] = retry_info
+                    print(f"[OCR] Повторное OCR даты: {retry_info['status']}")
+            except Exception as exc:
+                # Не прерываем успешное распознавание позиций из-за даты.
+                print(f"[OCR] Ошибка извлечения даты: {type(exc).__name__}")
 
         # Временная диагностика позиций
         print("\n========== OCR ITEMS ==========")
@@ -167,6 +203,7 @@ async def recognize_receipt(
             "total": items_sum,
             "receipt_type": receipt_type,
             "receipt_total": total,
+            "receipt_datetime": receipt_datetime,
         }
 
         if dump is not None:

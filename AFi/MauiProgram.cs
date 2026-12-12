@@ -5,7 +5,6 @@ using CommunityToolkit.Maui;
 using Microcharts.Maui;
 using Microsoft.Extensions.Logging;
 using Plugin.LocalNotification;
-using ZXing.Net.Maui.Controls;
 
 namespace AFi;
 
@@ -19,7 +18,6 @@ public static class MauiProgram
             .UseMauiCommunityToolkit()
             .UseMicrocharts()
             .UseLocalNotification()
-            .UseBarcodeReader() // Инициализация ZXing для QR
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -42,9 +40,6 @@ public static class MauiProgram
         builder.Services.AddSingleton<IDataBackupService, DataBackupService>();
         builder.Services.AddSingleton<IOcrService, OcrService>();
         
-        // Оставляем только QR-сервисы
-        builder.Services.AddSingleton<IQRCodeService, QRCodeService>();
-        builder.Services.AddSingleton<IReceiptApiService, ReceiptApiService>();
 
         // ViewModels — Singleton
         builder.Services.AddSingleton<MainViewModel>();

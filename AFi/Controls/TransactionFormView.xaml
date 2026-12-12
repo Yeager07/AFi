@@ -267,41 +267,13 @@
         <!-- ==================== Кнопки работы с чеком (видны, когда фото ЕСТЬ) ==================== -->
         <VerticalStackLayout Spacing="8" IsVisible="{Binding HasReceipt}">
 
-            <!-- Ряд 1: QR-сканирование -->
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Button Grid.Column="0" Text="📷 Сканировать QR"
-                        Command="{Binding ScanQRCodeCommand}"
-                        BackgroundColor="{DynamicResource PrimaryColor}"
-                        TextColor="{DynamicResource PrimaryTextColor}"
-                        BorderWidth="0" CornerRadius="8"
-                        FontSize="13" HeightRequest="44" />
-
-                <Button Grid.Column="1" Text="🎯 Выделить QR"
-                        Command="{Binding ScanQRCodeManualCommand}"
-                        BackgroundColor="Transparent"
-                        TextColor="{DynamicResource PrimaryColor}"
-                        BorderColor="{DynamicResource PrimaryColor}"
-                        BorderWidth="1" CornerRadius="8"
-                        FontSize="13" HeightRequest="44" />
-            </Grid>
-
-            <!-- Ряд 2: OCR и ручной ввод реквизитов -->
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Button Grid.Column="0" Text="🔍 Распознать (OCR)"
+            <!-- Распознавание чека -->
+            <Button Text="🔍 Распознать чек"
                         Command="{Binding RecognizeReceiptWithOcrCommand}"
                         BackgroundColor="{DynamicResource PrimaryColor}"
                         TextColor="{DynamicResource PrimaryTextColor}"
                         BorderWidth="0" CornerRadius="8"
                         FontSize="13" HeightRequest="44" />
-
-                <Button Grid.Column="1" Text="⌨️ Ввести реквизиты чека"
-                        Command="{Binding EnterReceiptDataManualCommand}"
-                        BackgroundColor="Transparent"
-                        TextColor="{DynamicResource PrimaryColor}"
-                        BorderColor="{DynamicResource PrimaryColor}"
-                        BorderWidth="1" CornerRadius="8"
-                        FontSize="12" HeightRequest="44" />
-            </Grid>
 
         </VerticalStackLayout>
 
