@@ -1,7 +1,8 @@
 # ============================================================
 # extract_items.py — Парсер чеков AFi
 # ============================================================
-# Версия 3.12.7.5 (декабрь 2026).
+# Версия 3.12.8.1 (декабрь 2026).
+#   - Независимое извлечение даты и времени покупки.
 #   - Валидация исходных OCR-блоков перед группировкой.
 #   - Контекстная классификация документов.
 #   - Защита восстановления OCR: исходные блоки, независимость подтверждений, неоднозначность имён.
@@ -2973,3 +2974,97 @@ def extract_items(input_json: str, output_json: str):
 
 if __name__ == "__main__":
     extract_items("receipt_result.json", "final_items.json")
+
+
+# ============================================================
+# Дата покупки — независимый от финансового парсинга этап.
+# ============================================================
+
+_RECEIPT_MONTHS = dict(zip(
+    'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(),
+    range(1, 13)))
+_RECEIPT_DATE = re.compile(
+    r'(?<![\d./-])(?:(?P<iso_year>20\d{2})-(?P<iso_month>\d{2})-(?P<iso_day>\d{2})'
+    r'|(?P<day>\d{1,2})\s*(?P<sep>[./-])\s*(?P<month>\d{1,2})\s*(?P=sep)\s*(?P<year>20\d{2}|\d{2})'
+    r'|(?P<word_day>\d{1,2})\s+(?P<word_month>' + '|'.join(_RECEIPT_MONTHS) + r')\s+(?P<word_year>20\d{2}))'
+    r'(?![\d./-])', re.I)
+_RECEIPT_TIME = re.compile(r'^\s*(?:T\s*|ВРЕМЯ\s*[:=]?\s*)?(\d{1,2}):(\d{2})(?::(\d{2}))?(?![\d:])', re.I)
+_DATE_EXCLUDED = re.compile(r'ГОДЕН|ГОДНОСТ|ИЗГОТОВ|ПРОИЗВОДСТВ|РОЖДЕНИ|ОТПРАВЛЕНИ|ПРИБЫТИ|ДАТА\s+(?:КОНЦЕРТА|МЕРОПРИЯТИЯ|ПОЕЗДКИ|ЗАКАЗА|ДОСТАВКИ)|АКЦИЯ|РОЗЫГРЫШ', re.I)
+_DATE_FISCAL = re.compile(r'\b(?:[РP][НH]|[З3][НH]|N)\s*[КK][КK][ТT]\b|\b[КK][АA][СC][СC][АAИI][РP]?\b|[СC][МM][ЕE][НH][АA]|ПРИХОД|NAL[O0]G|\b[КK][АA][СC][СC][ИIУUY][РP]\b|\b[Ч4][ЕE][КK]\s*[:№]?\s*\d{3,4}(?![\d.])|\bФД\s*:', re.I)
+_DATE_LABEL = re.compile(r'(?:^|\s)(?:ДАТА(?:\s+(?:И\s+ВРЕМЯ|ПОКУПКИ|ОПЕРАЦИИ|ОПЛАТЫ))?|ВРЕМЯ(?:\s+ПОКУПКИ)?)\s*[:=]?\s*$', re.I)
+
+
+def extract_receipt_datetime(rows: list, *, today=None) -> str | None:
+    """ISO local date/time, date only if time is missing/ambiguous, or None.
+
+    Never infer a missing digit, date or timezone. `today` permits deterministic
+    tests; otherwise the server's local calendar date is used.
+    """
+    from datetime import date, time
+
+    if not rows:
+        return None
+    today = today if today is not None else date.today()
+    texts = [' '.join(b['text'] for b in row).strip() for row in rows]
+    kind = detect_receipt_type(rows)
+    candidates = []
+    for i, text in enumerate(texts):
+        previous = texts[i-1] if i else ''
+        if _DATE_EXCLUDED.search(text):
+            continue
+        # An order creation date does not prove the date of payment.
+        if kind == 'form' and not re.match(r'^ДАТА\s+ОПЛАТЫ\b', text, re.I) and not re.fullmatch(r'ДАТА\s+ОПЛАТЫ\s*[:=]?', previous, re.I):
+            continue
+        for match in _RECEIPT_DATE.finditer(text):
+            before, after = text[:match.start()], text[match.end():]
+            fiscal = bool(_DATE_FISCAL.search(text))
+            explicit = bool(_DATE_LABEL.fullmatch(before.strip()) or (not before.strip() and _DATE_LABEL.fullmatch(previous)))
+            terminal = kind == 'terminal' and bool(re.match(r'ДАТА\s*\(', before, re.I))
+            transfer = kind == 'transfer' and bool(re.search(r'ЧЕК ПО ОПЕРАЦИИ', previous, re.I))
+            # Standalone date/time must be adjacent to fiscal context, not phone UI.
+            nearby = bool(not before.strip() and not (_DATE_EXCLUDED.search(previous) and not _RECEIPT_DATE.search(previous)) and (
+                any(_DATE_FISCAL.search(t) for t in texts[max(0,i-3):i])
+                or (re.fullmatch(r"\s*\d{1,2}:\d{2}(?::\d{2})?\s*", after)
+                    and any(_DATE_FISCAL.search(t) for t in texts[i+1:i+4]))))
+            if not (fiscal or explicit or terminal or transfer or nearby):
+                continue
+            if kind == 'unknown':
+                continue
+            try:
+                year = int(match['iso_year'] or match['year'] or match['word_year'])
+                if year < 100:
+                    year += 2000
+                month = int(match['iso_month'] or match['month'] or _RECEIPT_MONTHS[match['word_month'].lower()])
+                day = int(match['iso_day'] or match['day'] or match['word_day'])
+                value = date(year, month, day)
+            except (ValueError, KeyError):
+                continue
+            if value > today:
+                continue
+            tm = _RECEIPT_TIME.match(after)
+            if tm is None and not after.strip() and i+1 < len(texts):
+                nxt = texts[i+1]
+                if re.fullmatch(r'(?:ВРЕМЯ\s*[:=]?\s*)?\d{1,2}:\d{2}(?::\d{2})?', nxt, re.I):
+                    tm = _RECEIPT_TIME.match(nxt)
+            clock = None
+            if tm:
+                try:
+                    time(int(tm[1]), int(tm[2]), int(tm[3] or 0))
+                    clock = f'{int(tm[1]):02d}:{tm[2]}' + (f':{tm[3]}' if tm[3] else '')
+                except ValueError:
+                    pass
+            damaged_clock = bool(re.search(r"[РP][НH]\s*[КK][КK][ТT]", previous, re.I)
+                                 and re.fullmatch(r"\s*\d{1,2}\s+\d{2}\s*", after))
+            if not (fiscal or explicit or terminal or transfer) and clock is None and not damaged_clock:
+                # A bare date near fiscal metadata could be a product date.
+                continue
+            candidates.append((value.isoformat(), clock))
+    if not candidates:
+        return None
+    # Conflicting accepted calendar dates are never resolved by guesswork.
+    if len({d for d, _ in candidates}) != 1:
+        return None
+    day = candidates[0][0]
+    clocks = {c for _, c in candidates if c is not None}
+    # Seconds absent in OCR are not fabricated; differing times retain date only.
+    return day + 'T' + next(iter(clocks)) if len(clocks) == 1 else day
