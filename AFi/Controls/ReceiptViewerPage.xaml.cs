@@ -4,58 +4,74 @@ public partial class ReceiptViewerPage : ContentPage
 {
     private const double MinScale = 1.0;
     private const double MaxScale = 5.0;
+    private const double DoubleTapScale = 2.5;
 
-    private double _currentScale = 1.0;
-    private double _startScale = 1.0;
-
-    private double _xOffset = 0;
-    private double _yOffset = 0;
-    private double _startXOffset = 0;
-    private double _startYOffset = 0;
+    private double _currentScale = MinScale;
+    private double _xOffset;
+    private double _yOffset;
+    private double _startXOffset;
+    private double _startYOffset;
+    private bool _isPinching;
+    private bool _isPanning;
+    private int _panGestureId;
+    private bool _isClosing;
 
     public ReceiptViewerPage(ImageSource source)
     {
         InitializeComponent();
         ImageViewer.Source = source;
-
-        // Зум и панорамирование относительно центра
-        ImageViewer.AnchorX = 0.5;
-        ImageViewer.AnchorY = 0.5;
     }
 
     private async void OnCloseClicked(object? sender, EventArgs e)
     {
-        await Navigation.PopModalAsync();
+        await CloseAsync();
+    }
+
+    private async Task CloseAsync()
+    {
+        if (_isClosing || Navigation.ModalStack.LastOrDefault() != this)
+            return;
+
+        _isClosing = true;
+        try
+        {
+            await Navigation.PopModalAsync();
+        }
+        finally
+        {
+            _isClosing = false;
+        }
     }
 
     // ==================== Pinch (зум) ====================
 
     private void OnPinchUpdated(object? sender, PinchGestureUpdatedEventArgs e)
     {
-        if (e.Status == GestureStatus.Started)
+        switch (e.Status)
         {
-            _startScale = ImageViewer.Scale;
-        }
-        else if (e.Status == GestureStatus.Running)
-        {
-            _currentScale = _startScale * e.Scale;
-            _currentScale = Math.Max(MinScale, Math.Min(MaxScale, _currentScale));
+            case GestureStatus.Started:
+                _isPinching = true;
+                _isPanning = false;
+                break;
 
-            ImageViewer.Scale = _currentScale;
-        }
-        else if (e.Status == GestureStatus.Completed)
-        {
-            // Если вернулись к исходному масштабу — сбрасываем смещение
-            if (Math.Abs(_currentScale - MinScale) < 0.05)
-            {
-                _currentScale = MinScale;
-                ImageViewer.Scale = MinScale;
+            case GestureStatus.Running:
+                if (!_isPinching || !double.IsFinite(e.Scale) || e.Scale <= 0)
+                    return;
 
-                _xOffset = 0;
-                _yOffset = 0;
-                ImageViewer.TranslationX = 0;
-                ImageViewer.TranslationY = 0;
-            }
+                // Scale — относительное изменение с предыдущего события,
+                // поэтому масштаб накапливается, а не пересчитывается от начала жеста.
+                ZoomAt(_currentScale * e.Scale,
+                    e.ScaleOrigin.X * ImageContainer.Width,
+                    e.ScaleOrigin.Y * ImageContainer.Height);
+                break;
+
+            case GestureStatus.Completed:
+            case GestureStatus.Canceled:
+                _isPinching = false;
+                _isPanning = false;
+                // Сохраняем достигнутый масштаб и положение после отпускания пальцев.
+                ApplyTransform();
+                break;
         }
     }
 
@@ -63,35 +79,119 @@ public partial class ReceiptViewerPage : ContentPage
 
     private void OnPanUpdated(object? sender, PanUpdatedEventArgs e)
     {
-        // Панорамирование работает только при масштабе > 1
-        if (_currentScale <= MinScale + 0.01)
+        if (_isPinching)
+        {
+            _isPanning = false;
             return;
+        }
 
         switch (e.StatusType)
         {
             case GestureStatus.Started:
+                _isPanning = _currentScale > MinScale;
+                _panGestureId = e.GestureId;
                 _startXOffset = _xOffset;
                 _startYOffset = _yOffset;
                 break;
 
             case GestureStatus.Running:
+                if (!_isPanning || _panGestureId != e.GestureId ||
+                    !double.IsFinite(e.TotalX) || !double.IsFinite(e.TotalY))
+                    return;
+
                 _xOffset = _startXOffset + e.TotalX;
                 _yOffset = _startYOffset + e.TotalY;
-
-                ImageViewer.TranslationX = _xOffset;
-                ImageViewer.TranslationY = _yOffset;
+                ApplyTransform();
                 break;
 
             case GestureStatus.Completed:
             case GestureStatus.Canceled:
-                // Не ограничиваем смещение — пользователь сам вернётся жестом
+                if (_panGestureId == e.GestureId)
+                    _isPanning = false;
                 break;
         }
     }
 
+    // ==================== Двойное нажатие ====================
+
+    private void OnDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (_isPinching || _isPanning)
+            return;
+
+        if (_currentScale > MinScale)
+        {
+            ZoomAt(MinScale, ImageContainer.Width / 2, ImageContainer.Height / 2);
+            return;
+        }
+
+        var position = e.GetPosition(ImageContainer);
+        ZoomAt(DoubleTapScale,
+            position?.X ?? ImageContainer.Width / 2,
+            position?.Y ?? ImageContainer.Height / 2);
+    }
+
+    // ==================== Масштаб и границы перемещения ====================
+
+    private void ZoomAt(double requestedScale, double originX, double originY)
+    {
+        var width = ImageContainer.Width;
+        var height = ImageContainer.Height;
+        if (width <= 0 || height <= 0 ||
+            !double.IsFinite(width) || !double.IsFinite(height) ||
+            !double.IsFinite(originX) || !double.IsFinite(originY) ||
+            !double.IsFinite(requestedScale))
+            return;
+
+        var nextScale = Math.Clamp(requestedScale, MinScale, MaxScale);
+        var ratio = nextScale / _currentScale;
+
+        // Anchor находится в центре. Сохраняем точку под пальцами при зуме.
+        var focusX = Math.Clamp(originX, 0, width) - width / 2;
+        var focusY = Math.Clamp(originY, 0, height) - height / 2;
+        _xOffset = focusX - (focusX - _xOffset) * ratio;
+        _yOffset = focusY - (focusY - _yOffset) * ratio;
+        _currentScale = nextScale;
+
+        ApplyTransform();
+    }
+
+    private void ApplyTransform()
+    {
+        // Ограничиваем смещение размерами масштабируемой области Image.
+        // AspectFit может оставлять чёрные поля для узких/длинных чеков.
+        var width = Math.Max(0, ImageViewer.Width);
+        var height = Math.Max(0, ImageViewer.Height);
+        if (!double.IsFinite(width) || !double.IsFinite(height))
+            return;
+
+        if (_currentScale <= MinScale)
+        {
+            _currentScale = MinScale;
+            _xOffset = 0;
+            _yOffset = 0;
+        }
+        else
+        {
+            var maxX = width * (_currentScale - 1) / 2;
+            var maxY = height * (_currentScale - 1) / 2;
+            _xOffset = Math.Clamp(_xOffset, -maxX, maxX);
+            _yOffset = Math.Clamp(_yOffset, -maxY, maxY);
+        }
+
+        ImageViewer.Scale = _currentScale;
+        ImageViewer.TranslationX = _xOffset;
+        ImageViewer.TranslationY = _yOffset;
+    }
+
+    private void OnContainerSizeChanged(object? sender, EventArgs e)
+    {
+        ApplyTransform();
+    }
+
     protected override bool OnBackButtonPressed()
     {
-        _ = Navigation.PopModalAsync();
+        _ = CloseAsync();
         return true;
     }
 }

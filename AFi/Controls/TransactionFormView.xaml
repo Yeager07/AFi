@@ -209,8 +209,22 @@
                     Padding="0"
                     WidthRequest="90"
                     HeightRequest="90">
-                <Image Source="{Binding CurrentReceiptImageSource}"
-                       Aspect="AspectFill" />
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding PreviewReceiptCommand}" />
+                </Border.GestureRecognizers>
+                <Grid>
+                    <Image Source="{Binding CurrentReceiptImageSource}"
+                           Aspect="AspectFill" InputTransparent="True"
+                           SemanticProperties.Description="Фото чека. Нажмите для просмотра" />
+                    <Border BackgroundColor="#B3000000" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 10" Padding="4"
+                            HorizontalOptions="End" VerticalOptions="End"
+                            Margin="4" InputTransparent="True">
+                        <Label Text="🔍" FontSize="14" TextColor="White"
+                               HorizontalOptions="Center" VerticalOptions="Center"
+                               InputTransparent="True" />
+                    </Border>
+                </Grid>
             </Border>
 
             <VerticalStackLayout Grid.Column="1"

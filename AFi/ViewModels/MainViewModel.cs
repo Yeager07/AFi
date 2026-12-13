@@ -268,6 +268,15 @@ public partial class MainViewModel : ObservableObject, ITransactionFormViewModel
     // ==================== OCR ====================
 
     [RelayCommand]
+    private async Task PreviewReceiptAsync()
+    {
+        if (IsBusy || !HasReceipt || CurrentReceiptImageSource is not { } source) return;
+        var page = Shell.Current?.CurrentPage ?? Application.Current?.Windows.FirstOrDefault()?.Page;
+        if (page is null || page.Navigation.ModalStack.LastOrDefault() is Controls.ReceiptViewerPage) return;
+        await _dialogs.ShowReceiptAsync(source);
+    }
+
+    [RelayCommand]
     private async Task RecognizeReceiptWithOcrAsync()
     {
         if (string.IsNullOrEmpty(_currentReceiptFileName))

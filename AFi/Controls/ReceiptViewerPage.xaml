@@ -2,7 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="AFi.Controls.ReceiptViewerPage"
-             BackgroundColor="#E0000000"
+             BackgroundColor="Black"
              Shell.NavBarIsVisible="False">
 
     <Grid RowDefinitions="Auto,*">
@@ -30,22 +30,27 @@
                     CornerRadius="22" />
         </Grid>
 
-        <!-- Область просмотра: Image растягивается на весь Grid -->
+        <!-- Неподвижная область просмотра принимает все жесты.
+             Масштабируется только изображение, а не область жестов. -->
         <Grid x:Name="ImageContainer"
               Grid.Row="1"
-              Padding="15"
-              BackgroundColor="Transparent">
+              Margin="15"
+              BackgroundColor="Black"
+              IsClippedToBounds="True"
+              SizeChanged="OnContainerSizeChanged">
+            <Grid.GestureRecognizers>
+                <PinchGestureRecognizer PinchUpdated="OnPinchUpdated" />
+                <PanGestureRecognizer TouchPoints="1" PanUpdated="OnPanUpdated" />
+                <TapGestureRecognizer NumberOfTapsRequired="2" Tapped="OnDoubleTapped" />
+            </Grid.GestureRecognizers>
 
             <Image x:Name="ImageViewer"
                    Aspect="AspectFit"
                    HorizontalOptions="Fill"
-                   VerticalOptions="Fill">
-                <Image.GestureRecognizers>
-                    <PinchGestureRecognizer PinchUpdated="OnPinchUpdated" />
-                    <PanGestureRecognizer PanUpdated="OnPanUpdated" />
-                </Image.GestureRecognizers>
-            </Image>
-
+                   VerticalOptions="Fill"
+                   InputTransparent="True"
+                   AnchorX="0.5"
+                   AnchorY="0.5" />
         </Grid>
 
     </Grid>
