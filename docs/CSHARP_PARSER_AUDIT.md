@@ -96,3 +96,23 @@ dotnet test AFi.ReceiptParsing.Tests/AFi.ReceiptParsing.Tests.csproj -c Debug
 Рассмотрены 22 Python test ID: 7 нормализации, 8 объединённых заголовков, 7 объединённых строк. Добавлено 15 прямых аналогов для первых двух модулей; x_min и y_center синтетических строк воспроизводятся через bbox. Один сценарий отсутствия заголовка сопоставлен с RowPreparationTests.DoesNotSplitOutsideProductZone. Шесть сценариев merged_rows остаются review до отдельной сверки исходной геометрии и границы контракта. Производственный код не изменён.
 
 CSV: mapped=85, review=276, partial=2, deferred=2. Из review 15 ожидают локального запуска. Ожидается 2068 тестов.
+
+## 11. Восстановление OCR и исходная геометрия (9.12.3b.3.2a)
+
+Локальный прогон 15/15 новых и 2068/2068 всех тестов после 9.12.3b.3.1 подтверждён владельцем, без сбоев, пропусков и показанных предупреждений. 15 соответствующих строк переведены в mapped. Исходный коммит: `9490ada753e333a996ed90eb8e48ab0e5593db46`.
+
+В группе 34 сценария: 6 оставшихся merged_rows, 6 fiscal_markers, 18 ocr_recovery_guard, 4 header_recovery. Добавлено 24 Fact: 6 + 6 + 10 + 2. Использованы обезличенные данные из Python-тестов (44 блока Monetka_7, 20 PHONE_13, 18 AUDIT_10), не приватные fixtures. Сценарий missing_coordinates проверяет типизированную границу C#: отсутствующая bbox отбрасывается декодером и Prepare; прямой внутренний вызов Python splitter не воспроизводится. Для untrusted_discount_metadata проверяется отсутствие служебного подтверждения, отсутствие итога и пустой конечный результат, без отдельного вызова discount parser. Производственный код не изменён.
+
+Текущий CSV: mapped=100, review=261, partial=2, deferred=2. Из review 24 ожидают локального запуска. После подтверждения результатов — до 124 mapped с оговорками о границе контракта. Ожидается 2092 теста. Оставшиеся 10 сценариев группы, не подтверждённые в данном пакете:
+- `test_header_recovery.py::HeaderRecoveryTests.test_phone_monetka_16`
+- `test_header_recovery.py::HeaderRecoveryTests.test_phone_magnit_1`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_recalculate_metadata_for_real_receipt`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_weak_total_payment_overlapping_label`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_repeated_weak_total_marker`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_matching_but_conflicting_discount_total_and_payment`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_form_payment_wrong_column`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_form_weak_negative_status`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_discount_weak_name_cannot_be_used_twice`
+- `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_standard_table_weak_name_cannot_be_used_twice`
+
+Не считать этап 9.12.3b.3.2 завершённым до содержательной проверки этих 10 сценариев.
