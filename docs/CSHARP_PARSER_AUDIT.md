@@ -116,3 +116,11 @@ CSV: mapped=85, review=276, partial=2, deferred=2. Из review 15 ожидают
 - `test_ocr_recovery_guard.py::OcrRecoveryGuardTests.test_standard_table_weak_name_cannot_be_used_twice`
 
 Не считать этап 9.12.3b.3.2 завершённым до содержательной проверки этих 10 сценариев.
+
+## 12. Дополнительные сценарии восстановления OCR (9.12.3b.3.2b, часть 1)
+
+Исходный коммит: `d359a88a0d7e443a55f9c5ef26f8c71d9d92c274`. Владелец подтвердил 24/24 новых и 2092/2092 всех тестов без сбоев, пропусков и показанных предупреждений. 24 строки OcrRecoveryContractTests переведены в mapped.
+
+Добавлены 6 Fact на исходных обезличенных наборах: Monetka_16 (76 блоков), Magnit_1 из test_header_recovery (18), Magnit_1 из test_weak_totals (14), discount_phone (24). Проверяются исходные финансовые и текстовые утверждения, повторное вычисление служебных данных, конфликт геометрии оплаты, дубликат маркера и конфликт скидки. Новые строки оставлены review до локального прогона. Ожидается 2098 тестов.
+
+Остаются четыре сценария из test_ocr_recovery_guard: form_payment_wrong_column, form_weak_negative_status, discount_weak_name_cannot_be_used_twice, standard_table_weak_name_cannot_be_used_twice. Их не считаем закрытыми. Производственный код не изменён. Текущий CSV: mapped=124, review=237, partial=2, deferred=2.
