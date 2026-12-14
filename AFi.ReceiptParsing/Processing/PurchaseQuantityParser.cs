@@ -11,15 +11,21 @@ internal static class PurchaseQuantityParser
     private static readonly HashSet<string> WeightUnits = new(StringComparer.Ordinal){"КГ","KГ","KΓ","KG","KX","КХ","KХ","КX","ГР","Г","G"};
     private static readonly HashSet<string> AmbiguousUnits = new(StringComparer.Ordinal){"KX","КХ","KХ","КX"};
 
+    // Финансовая проверка использует и совпадения, отбрасываемые Parse.
+    internal static MatchCollection RawMatches(string row) => QuantityPattern.Matches(row);
+
+    internal static string NormalizeQuantityToken(string raw) =>
+        string.Concat(raw.Select(c=>c is 'О' or 'O' or 'о' or 'o'?'0':c is 'В' or 'B' or 'в' or 'b'?'8':c)).Replace(',','.');
+
     // Match сохраняется для последующего удаления расчётной части из названия.
     internal static (Match? Match,double Quantity) Parse(string row)
     {
         ArgumentNullException.ThrowIfNull(row);
         Match? best=null; double bestQuantity=1;
-        foreach(Match match in QuantityPattern.Matches(row))
+        foreach(Match match in RawMatches(row))
         {
             string raw=match.Groups["num"].Value;
-            string num=string.Concat(raw.Select(c=>c is 'О' or 'O' or 'о' or 'o'?'0':c is 'В' or 'B' or 'в' or 'b'?'8':c)).Replace(',','.');
+            string num=NormalizeQuantityToken(raw);
             double quantity=PythonNumeric.ParseFloat(num);
             string unit=match.Groups["unit"].Value.ToUpperInvariant();
             bool weight=WeightUnits.Contains(unit), mult=match.Groups["mult"].Length>0;
