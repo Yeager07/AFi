@@ -21,6 +21,7 @@ public sealed class OcrBlock
     internal byte IntegerCoordinateMask { get; init; }
 
     [JsonIgnore] internal string? TextRaw { get; init; }
+    [JsonIgnore] internal bool HeaderRecovered { get; init; }
     [JsonIgnore] internal bool MarkerRecovered { get; init; }
     [JsonIgnore] internal double? ConfirmedTotal { get; init; }
 }
