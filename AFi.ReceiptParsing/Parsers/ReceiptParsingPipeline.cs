@@ -3,7 +3,7 @@ using AFi.ReceiptParsing.Processing;
 
 namespace AFi.ReceiptParsing.Parsers;
 
-/// <summary>Маршрутизация документов до окончательной финансовой проверки (9.9).</summary>
+/// <summary>Маршрутизация и окончательная финансовая обработка документов.</summary>
 internal static class ReceiptParsingPipeline
 {
     internal static IReadOnlyList<OcrRow> Prepare(IEnumerable<OcrBlock?>? blocks, double yThreshold = 15) =>
@@ -14,8 +14,28 @@ internal static class ReceiptParsingPipeline
         ArgumentNullException.ThrowIfNull(rows);
         var type = ReceiptClassifier.Classify(rows);
         if (ReceiptPaymentAnalyzer.HasRejectedOperation(rows, type)) return [];
+        return RouteCandidates(rows, type);
+    }
+
+    internal static IReadOnlyList<ReceiptItem> ParseStructuredItems(IReadOnlyList<OcrRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var type = ReceiptClassifier.Classify(rows);
+        if (ReceiptPaymentAnalyzer.HasRejectedOperation(rows, type)) return [];
+        if (!ReceiptFinancialGuard.AllowsInput(rows, type)) return [];
+
+        var items = RouteCandidates(rows, type);
+        if (!ReceiptFinancialGuard.AllowsCandidates(rows, type, items)) return [];
+
+        items = ItemAggregator.AggregateDuplicates(items);
+        if (!FinancialItemValidator.AreValid(items)) return [];
+
+        return items.Count == 0 ? FallbackGuard.TryCreate(rows, type) : items;
+    }
+
+    private static IReadOnlyList<ReceiptItem> RouteCandidates(IReadOnlyList<OcrRow> rows, ReceiptType type)
+    {
         // Порядок внутри каждой ветви сохранён в специализированном парсере.
-        // Не объединяем результаты разных форматов и не создаём резервный товар.
         return type switch
         {
             ReceiptType.Products => ProductParsingPipeline.ParseProductCandidates(rows),
