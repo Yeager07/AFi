@@ -22,6 +22,8 @@ public sealed class OcrBlock
 
     [JsonIgnore] internal string? TextRaw { get; init; }
     [JsonIgnore] internal bool HeaderRecovered { get; init; }
+    [JsonIgnore] internal bool NameRecovered { get; init; }
+    [JsonIgnore] internal string? PurchaseNameRaw { get; init; }
     [JsonIgnore] internal bool MarkerRecovered { get; init; }
     [JsonIgnore] internal double? ConfirmedTotal { get; init; }
 }
