@@ -6,19 +6,31 @@ namespace AFi.ReceiptParsing.Processing;
 internal static class RowGrouper
 {
     internal static IReadOnlyList<OcrRow> GroupBase(IEnumerable<OcrBlock?>? blocks,
-        double yThreshold = 15)
+        double yThreshold = 15) => GroupCore(blocks, yThreshold, false);
+
+    internal static IReadOnlyList<OcrRow> GroupWithTotalRecovery(IEnumerable<OcrBlock?>? blocks,
+        double yThreshold = 15) => GroupCore(blocks, yThreshold, true);
+
+    private static IReadOnlyList<OcrRow> GroupCore(IEnumerable<OcrBlock?>? blocks, double yThreshold, bool recover)
     {
         if (blocks is null || !double.IsFinite(yThreshold) || yThreshold < 0 || yThreshold > 1_000_000_000)
             return Array.Empty<OcrRow>();
         var clean = new List<(OcrBlock Block, double Y, double X)>();
+        var validated = new List<OcrBlock>();
         foreach (var block in blocks)
         {
             if (!OcrBlockValidator.IsValid(block)) continue;
             var b = block!;
-            if (b.Confidence < 0.6 || b.Text.All(c => c is '#' or '*' or '.' or ' ')) continue;
             // Сохраняем исходные поля, не изменяем входные массивы.
             var copy = new OcrBlock { Text = b.Text, Confidence = b.Confidence,
                 BoundingBox = (OcrPoint[])b.BoundingBox.Clone(), IntegerCoordinateMask = b.IntegerCoordinateMask };
+            validated.Add(copy);
+        }
+        IReadOnlyList<OcrBlock> prepared = recover ? TotalMarkerRecovery.RepairWeakTotalBlocks(
+            TotalMarkerRecovery.RepairFiscalTotalBlocks(validated)) : validated;
+        foreach (var copy in prepared)
+        {
+            if ((copy.Confidence < 0.6 && !copy.MarkerRecovered) || copy.Text.All(c => c is '#' or '*' or '.' or ' ')) continue;
             var g = OcrGeometry.GetBounds(copy);
             // Python 3.12+: sum использует компенсированное сложение.
             double y = PythonNumeric.SumCompensated(copy.BoundingBox.Select(p => p.Y)) / 4;

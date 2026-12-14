@@ -19,4 +19,8 @@ public sealed class OcrBlock
     // созданных непосредственно в C#, координаты имеют семантику double.
     [JsonIgnore]
     internal byte IntegerCoordinateMask { get; init; }
+
+    [JsonIgnore] internal string? TextRaw { get; init; }
+    [JsonIgnore] internal bool MarkerRecovered { get; init; }
+    [JsonIgnore] internal double? ConfirmedTotal { get; init; }
 }
