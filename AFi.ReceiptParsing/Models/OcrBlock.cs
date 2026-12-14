@@ -26,4 +26,25 @@ public sealed class OcrBlock
     [JsonIgnore] internal string? PurchaseNameRaw { get; init; }
     [JsonIgnore] internal bool MarkerRecovered { get; init; }
     [JsonIgnore] internal double? ConfirmedTotal { get; init; }
+    // Логическая координата второго токена в объединённом блоке количество/цена.
+    // BoundingBox остаётся исходным; это поле не является внешним OCR-вводом.
+    [JsonIgnore] internal double? LogicalXMin { get; init; }
+    [JsonIgnore] internal IReadOnlyList<OcrBlock>? WeakTableCandidates { get; init; }
+    [JsonIgnore] internal DiscountConfirmation? DiscountConfirmation { get; init; }
+    [JsonIgnore] internal IReadOnlyList<ReceiptItem>? OrderFormItems { get; init; }
+
+    internal OcrBlock CopyForProcessing(string? text = null, double? logicalX = null,
+        IReadOnlyList<OcrBlock>? weakTableCandidates = null,
+        DiscountConfirmation? discountConfirmation = null, IReadOnlyList<ReceiptItem>? orderFormItems = null) => new()
+    {
+        Text = text ?? Text, Confidence = Confidence, BoundingBox = (OcrPoint[])BoundingBox.Clone(),
+        IntegerCoordinateMask = IntegerCoordinateMask, TextRaw = TextRaw, HeaderRecovered = HeaderRecovered,
+        NameRecovered = NameRecovered, PurchaseNameRaw = PurchaseNameRaw, MarkerRecovered = MarkerRecovered,
+        ConfirmedTotal = ConfirmedTotal, LogicalXMin = logicalX ?? LogicalXMin,
+        WeakTableCandidates = weakTableCandidates ?? WeakTableCandidates,
+        DiscountConfirmation = discountConfirmation ?? DiscountConfirmation, OrderFormItems = orderFormItems ?? OrderFormItems
+    };
 }
+
+// Соответствует Python {'item': item, 'source': net['text']}.
+internal sealed record DiscountConfirmation(ReceiptItem Item, string Source);
